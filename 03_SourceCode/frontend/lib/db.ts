@@ -1,9 +1,9 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 const connectionString =
-  process.env.DATABASE_URL || "mysql://root:@localhost:3306/ctdt_management";
-const adapter = new PrismaMariaDb(connectionString);
+  process.env.DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:5432/ctdt_management";
+const adapter = new PrismaPg({ connectionString });
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 

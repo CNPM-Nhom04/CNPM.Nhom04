@@ -1,0 +1,213 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { statements } = require("./sql-statements.cjs");
+
+const sourcePath = path.resolve(__dirname, "../../src/core/database/ctdt.sql");
+const outputPath = path.resolve(__dirname, "../../../../supabase/migrations/20261202000000_mysql_objects.sql");
+
+function stripVersionComments(sql) {
+  return sql.replace(/\/\*!\d*\s*([\s\S]*?)\*\//g, "$1");
+}
+
+function splitTopLevel(input, delimiter) {
+  const parts = [];
+  let start = 0;
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (quote) {
+      if (char === quote && input[i - 1] !== "\\") quote = null;
+    } else if (["'", '"', "`"].includes(char)) quote = char;
+    else if (char === "(") depth++;
+    else if (char === ")") depth--;
+    else if (depth === 0 && input.startsWith(delimiter, i)) {
+      parts.push(input.slice(start, i));
+      start = i + delimiter.length;
+      i += delimiter.length - 1;
+    }
+  }
+  parts.push(input.slice(start));
+  return parts;
+}
+
+function rewriteCall(sql, name, callback) {
+  const matcher = new RegExp(`\\b${name}\\s*\\(`, "ig");
+  let match;
+  let output = "";
+  let last = 0;
+  while ((match = matcher.exec(sql))) {
+    const open = matcher.lastIndex - 1;
+    let depth = 1;
+    let quote = null;
+    let close = open + 1;
+    for (; close < sql.length && depth; close++) {
+      const char = sql[close];
+      if (quote) {
+        if (char === quote && sql[close - 1] !== "\\") quote = null;
+      } else if (["'", '"', "`"].includes(char)) quote = char;
+      else if (char === "(") depth++;
+      else if (char === ")") depth--;
+    }
+    if (depth) continue;
+    output += sql.slice(last, match.index) + callback(sql.slice(open + 1, close - 1));
+    last = close;
+    matcher.lastIndex = close;
+  }
+  return output + sql.slice(last);
+}
+
+function rewriteGroupConcat(body) {
+  const separatorAt = body.toUpperCase().lastIndexOf(" SEPARATOR ");
+  const separator = separatorAt < 0 ? "','" : body.slice(separatorAt + 10).trim();
+  const core = separatorAt < 0 ? body : body.slice(0, separatorAt).trim();
+  const orderAt = core.toUpperCase().indexOf(" ORDER BY ");
+  const valuePart = orderAt < 0 ? core : core.slice(0, orderAt).trim();
+  const order = orderAt < 0 ? "" : core.slice(orderAt + 10).trim();
+  const distinct = /^DISTINCT\s+/i.test(valuePart);
+  const value = valuePart.replace(/^DISTINCT\s+/i, "");
+  return `STRING_AGG(${distinct ? "DISTINCT " : ""}${value}, ${separator}${order ? ` ORDER BY ${order}` : ""})`;
+}
+
+function convertSql(sql) {
+  let result = stripVersionComments(sql)
+    .replace(/`([^`]+)`/g, '"$1"')
+    .replace(/\bCAST\s*\(([^()]+)\s+AS\s+CHAR\s*\)/gi, "CAST($1 AS TEXT)")
+    .replace(/\bIFNULL\s*\(/gi, "COALESCE(")
+    .replace(/\bUTC_TIMESTAMP\s*\(\s*\d*\s*\)/gi, "CURRENT_TIMESTAMP")
+    .replace(/\bINTERVAL\s+(\d+)\s+(HOUR|DAY|MONTH|MINUTE|SECOND)\b/gi, "INTERVAL '$1 $2s'")
+    .replace(/\bDATE_FORMAT\s*\(/gi, "mysql_date_format(")
+    .replace(/\bLOCK\s+IN\s+SHARE\s+MODE\b/gi, "FOR SHARE")
+    .replace(/\s*<=>\s*/g, " IS NOT DISTINCT FROM ");
+  result = rewriteCall(result, "GROUP_CONCAT", rewriteGroupConcat);
+  result = rewriteCall(result, "LOCATE", (body) => {
+    const [needle, haystack, ...rest] = splitTopLevel(body, ",");
+    return !needle || !haystack || rest.length
+      ? `LOCATE(${body})`
+      : `STRPOS(${haystack.trim()}, ${needle.trim()})`;
+  });
+  result = rewriteCall(result, "IF", (body) => {
+    const [condition, yes, no, ...rest] = splitTopLevel(body, ",");
+    return !condition || !yes || no === undefined || rest.length
+      ? `IF(${body})`
+      : `(CASE WHEN ${condition.trim()} THEN ${yes.trim()} ELSE ${no.trim()} END)`;
+  });
+  return result;
+}
+
+function convertRoutine(statement) {
+  const clean = stripVersionComments(statement).replaceAll("`", "").trim();
+  const trigger = clean.match(
+    /CREATE\s+TRIGGER\s+(\w+)\s+(BEFORE|AFTER)\s+(INSERT|UPDATE|DELETE)\s+ON\s+(\w+)\s+FOR\s+EACH\s+ROW\s+([\s\S]+)$/i,
+  );
+  if (trigger) {
+    const [, name, timing, event, table, sourceBody] = trigger;
+    const rawBody = sourceBody.trim().replace(/^BEGIN\s*/i, "").replace(/\s*END\s*$/i, "");
+    const declarations = [];
+    let body = convertSql(rawBody)
+      .replace(/\bDECLARE\s+(\w+)\s+([^;]+);/gi, (_all, variable, type) => {
+        declarations.push(`${variable} ${type.replace(/\bUNSIGNED\b/gi, "")};`);
+        return "";
+      })
+      .replace(/SIGNAL\s+SQLSTATE\s+'45000'\s+SET\s+MESSAGE_TEXT\s*=\s*'((?:''|[^'])*)'/gi, (_all, message) => `RAISE EXCEPTION '%', '${message}'`)
+      .replace(/\bSET\s+(NEW\.[\w]+)\s*=/gi, "$1 :=");
+    if (!/;\s*$/.test(body)) body += ";";
+    const returnRecord = event.toUpperCase() === "DELETE" ? "OLD" : "NEW";
+    const declarationClause = declarations.length ? `DECLARE ${declarations.join(" ")} ` : "";
+    return `CREATE OR REPLACE FUNCTION ${name}_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ ${declarationClause}BEGIN\n${body}\nRETURN ${returnRecord};\nEND; $trigger$;\nCREATE TRIGGER ${name} ${timing} ${event} ON ${table} FOR EACH ROW EXECUTE FUNCTION ${name}_pg();`;
+  }
+
+  const fn = clean.match(
+    /CREATE\s+FUNCTION\s+(\w+)\s*\(([^)]*)\)\s*RETURNS\s+tinyint\s*\(\s*1\s*\)[\s\S]*?\bBEGIN([\s\S]*)END\s*$/i,
+  );
+  if (fn) {
+    const [, name, args, rawBody] = fn;
+    const declarations = [];
+    const body = convertSql(rawBody.trim())
+      .replace(/\bDECLARE\s+(\w+)\s+([^;]+);/gi, (_all, variable, type) => {
+        declarations.push(`${variable} ${type.replace(/\bUNSIGNED\b/gi, "")};`);
+        return "";
+      })
+      .replace(/\bUNSIGNED\b/gi, "");
+    const argsPg = args.replace(/\bUNSIGNED\b/gi, "");
+    const declarationClause = declarations.length ? `DECLARE ${declarations.join(" ")} ` : "";
+    return `CREATE OR REPLACE FUNCTION ${name}(${argsPg}) RETURNS integer LANGUAGE plpgsql STABLE AS $function$ ${declarationClause}BEGIN\n${body}\nEND; $function$;`;
+  }
+  return null;
+}
+
+const source = fs.readFileSync(sourcePath, "utf8");
+const dumpStatements = statements(source);
+const routines = dumpStatements.map(convertRoutine).filter(Boolean);
+const tables = dumpStatements
+  .map((statement) => stripVersionComments(statement).match(/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?/i)?.[1])
+  .filter(Boolean);
+const views = [];
+for (const statement of dumpStatements) {
+  const clean = stripVersionComments(statement).replaceAll("`", "").trim();
+  const view = clean.match(/CREATE\s+ALGORITHM\s*=\s*UNDEFINED\s+SQL\s+SECURITY\s+DEFINER\s+VIEW\s+(\w+)\s+AS\s+([\s\S]+?)(?:\s+WITH\s+CASCADED\s+CHECK\s+OPTION)?\s*$/i);
+  if (view) views.push({ name: view[1], sql: convertSql(view[2].replace(/;\s*$/, "")) });
+}
+
+const viewNames = new Set(views.map((view) => view.name.toLowerCase()));
+const orderedViews = [];
+const pendingViews = [...views];
+while (pendingViews.length) {
+  const index = pendingViews.findIndex((view) => {
+    const dependencies = [...view.sql.matchAll(/\b(vw_[a-z0-9_]+)\b/gi)].map((match) => match[1].toLowerCase());
+    return dependencies.every((name) => !viewNames.has(name) || orderedViews.some((done) => done.name.toLowerCase() === name));
+  });
+  if (index < 0) throw new Error(`View dependency cycle: ${pendingViews.map((view) => view.name).join(", ")}`);
+  orderedViews.push(pendingViews.splice(index, 1)[0]);
+}
+
+const formatFunction = `CREATE OR REPLACE FUNCTION mysql_date_format(value anyelement, format text) RETURNS text LANGUAGE plpgsql IMMUTABLE STRICT AS $format$
+DECLARE
+  output text := '';
+  i integer := 1;
+  token text;
+  fmt text := format;
+  input_value timestamp := value::text::timestamp;
+BEGIN
+  WHILE i <= length(fmt) LOOP
+    IF substr(fmt, i, 1) = '%' AND i < length(fmt) THEN
+      token := substr(fmt, i + 1, 1);
+      output := output || CASE token
+        WHEN 'Y' THEN to_char(input_value, 'YYYY')
+        WHEN 'y' THEN to_char(input_value, 'YY')
+        WHEN 'm' THEN to_char(input_value, 'MM')
+        WHEN 'c' THEN to_char(input_value, 'FMMM')
+        WHEN 'd' THEN to_char(input_value, 'DD')
+        WHEN 'e' THEN to_char(input_value, 'FMDD')
+        WHEN 'H' THEN to_char(input_value, 'HH24')
+        WHEN 'h' THEN to_char(input_value, 'HH12')
+        WHEN 'I' THEN to_char(input_value, 'HH12')
+        WHEN 'i' THEN to_char(input_value, 'MI')
+        WHEN 's' THEN to_char(input_value, 'SS')
+        WHEN 'f' THEN to_char(input_value, 'US')
+        WHEN 'p' THEN to_char(input_value, 'AM')
+        WHEN 'j' THEN to_char(input_value, 'DDD')
+        WHEN '%' THEN '%'
+        ELSE '%' || token
+      END;
+      i := i + 2;
+    ELSE
+      output := output || substr(fmt, i, 1);
+      i := i + 1;
+    END IF;
+  END LOOP;
+  RETURN output;
+END; $format$;`;
+
+const sql = [
+  "-- Generated from the reviewed MySQL routines and views in ctdt.sql.",
+  "-- Re-run scripts/database/convert-mysql-objects.cjs after changing that dump.",
+  formatFunction,
+  ...routines,
+  ...orderedViews.map((view) => `CREATE OR REPLACE VIEW ${view.name} WITH (security_invoker = true) AS ${view.sql};`),
+  "-- Supabase Data API roles must not read application tables directly.",
+  ...tables.map((table) => `ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`),
+].join("\n\n");
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+fs.writeFileSync(outputPath, sql + "\n");
+console.log(`Wrote ${routines.length} routines and ${orderedViews.length} views to ${outputPath}`);

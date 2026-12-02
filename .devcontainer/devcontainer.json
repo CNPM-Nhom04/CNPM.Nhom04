@@ -1,0 +1,18 @@
+{
+  "name": "CTDT System",
+  "dockerComposeFile": "compose.yaml",
+  "service": "workspace",
+  "workspaceFolder": "/workspaces/CNPM.Nhom04",
+  "forwardPorts": [3000, 3002],
+  "portsAttributes": {
+    "3000": { "label": "Next.js frontend" },
+    "3002": { "label": "NestJS API" }
+  },
+  "secrets": {
+    "DATABASE_URL": {
+      "description": "Supabase PostgreSQL session-pooler connection string; get it from the Supabase Connect dialog."
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start-db.sh && bash .devcontainer/configure-supabase.sh"
+}

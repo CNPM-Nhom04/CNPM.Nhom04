@@ -9,11 +9,11 @@ require("dotenv").config({
 });
 async function main() {
   const db = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USERNAME,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_DATABASE,
+    host: process.env.SOURCE_DB_HOST || process.env.DB_HOST,
+    port: Number(process.env.SOURCE_DB_PORT || process.env.DB_PORT || 3306),
+    user: process.env.SOURCE_DB_USERNAME || process.env.DB_USERNAME,
+    password: process.env.SOURCE_DB_PASSWORD || process.env.DB_PASSWORD,
+    database: process.env.SOURCE_DB_DATABASE || process.env.DB_DATABASE,
     timezone: "Z",
   });
   try {

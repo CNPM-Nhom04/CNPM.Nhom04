@@ -1,3 +1,4 @@
+import "./core/database/postgres-compat";
 import { ExcelRecordsModule } from "./modules/excel-records/excel-records.module";
 import { ExcelFormsModule } from "./modules/excel-forms/excel-forms.module";
 import { StudentAccountsModule } from "./modules/student-accounts/student-accounts.module";
@@ -28,15 +29,12 @@ import { AdminModule } from "./modules/admin/admin.module";
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        type: "mysql",
-        host: configService.get<string>("DB_HOST"),
-        port: configService.get<number>("DB_PORT"),
-        username: configService.get<string>("DB_USERNAME"),
-        password: configService.get<string>("DB_PASSWORD"),
-        database: configService.get<string>("DB_DATABASE"),
+        type: "postgres",
+        url: configService.getOrThrow<string>("DATABASE_URL"),
+        ssl: { rejectUnauthorized: true },
+        extra: { max: Number(configService.get<string>("DB_POOL_SIZE") || 5), options: "-c timezone=UTC" },
         autoLoadEntities: true,
         synchronize: false,
-        timezone: "Z",
       }),
     }),
     IdentityModule,

@@ -3,12 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model academic_terms {
-  id                   BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  id                   BigInt                 @id @default(autoincrement()) @db.BigInt
   academic_year        String                 @db.VarChar(20)
   semester             String                 @db.VarChar(30)
   start_date           DateTime?              @db.Date
@@ -21,14 +21,14 @@ model academic_terms {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model api_access_logs {
-  id              BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
-  api_client_id   BigInt      @db.UnsignedBigInt
+  id              BigInt      @id @default(autoincrement()) @db.BigInt
+  api_client_id   BigInt      @db.BigInt
   endpoint        String      @db.VarChar(500)
   http_method     String      @db.VarChar(10)
-  response_status Int         @db.UnsignedSmallInt
+  response_status Int         @db.SmallInt
   ip_address      String?     @db.VarChar(45)
-  requested_at    DateTime    @default(now()) @db.DateTime(6)
-  api_clients     api_clients @relation(fields: [api_client_id], references: [id], onUpdate: Restrict, map: "fk_api_access_logs_client")
+  requested_at    DateTime    @default(now()) @db.Timestamp(6)
+  api_clients     api_clients @relation(fields: [api_client_id], references: [id], onUpdate: Restrict)
 
   @@index([api_client_id, requested_at], map: "idx_api_access_logs_client_time")
   @@index([requested_at], map: "idx_api_access_logs_requested_at")
@@ -36,10 +36,10 @@ model api_access_logs {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model api_client_scopes {
-  api_client_id BigInt      @db.UnsignedBigInt
-  api_scope_id  BigInt      @db.UnsignedBigInt
-  api_clients   api_clients @relation(fields: [api_client_id], references: [id], onUpdate: Restrict, map: "fk_api_client_scopes_client")
-  api_scopes    api_scopes  @relation(fields: [api_scope_id], references: [id], onUpdate: Restrict, map: "fk_api_client_scopes_scope")
+  api_client_id BigInt      @db.BigInt
+  api_scope_id  BigInt      @db.BigInt
+  api_clients   api_clients @relation(fields: [api_client_id], references: [id], onUpdate: Restrict)
+  api_scopes    api_scopes  @relation(fields: [api_scope_id], references: [id], onUpdate: Restrict)
 
   @@id([api_client_id, api_scope_id])
   @@index([api_scope_id], map: "idx_api_client_scopes_scope")
@@ -47,28 +47,28 @@ model api_client_scopes {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model api_clients {
-  id                    BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  id                    BigInt              @id @default(autoincrement()) @db.BigInt
   client_code           String              @unique(map: "uk_api_clients_code") @db.VarChar(100)
   client_name           String              @db.VarChar(255)
   secret_hash           String              @db.VarChar(255)
-  expires_at            DateTime?           @db.DateTime(6)
-  secret_rotated_at     DateTime?           @db.DateTime(6)
+  expires_at            DateTime?           @db.Timestamp(6)
+  secret_rotated_at     DateTime?           @db.Timestamp(6)
   allowed_ips           String?             @db.VarChar(1000)
-  rate_limit_per_minute Int                 @default(60) @db.UnsignedSmallInt
+  rate_limit_per_minute Int                 @default(60) @db.SmallInt
   status                String              @default("ACTIVE") @db.VarChar(20)
-  created_by            BigInt?             @db.UnsignedBigInt
-  created_at            DateTime            @default(now()) @db.DateTime(6)
-  last_used_at          DateTime?           @db.DateTime(6)
+  created_by            BigInt?             @db.BigInt
+  created_at            DateTime            @default(now()) @db.Timestamp(6)
+  last_used_at          DateTime?           @db.Timestamp(6)
   api_access_logs       api_access_logs[]
   api_client_scopes     api_client_scopes[]
-  users                 users?              @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_api_clients_created_by")
+  users                 users?              @relation(fields: [created_by], references: [id], onUpdate: Restrict)
 
-  @@index([created_by], map: "fk_api_clients_created_by")
+  @@index([created_by])
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model api_scopes {
-  id                BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  id                BigInt              @id @default(autoincrement()) @db.BigInt
   scope_code        String              @unique(map: "uk_api_scopes_code") @db.VarChar(100)
   description       String?             @db.VarChar(500)
   api_client_scopes api_client_scopes[]
@@ -76,16 +76,16 @@ model api_scopes {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model approval_actions {
-  id                  BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
-  approval_request_id BigInt            @db.UnsignedBigInt
-  actor_id            BigInt            @db.UnsignedBigInt
+  id                  BigInt            @id @default(autoincrement()) @db.BigInt
+  approval_request_id BigInt            @db.BigInt
+  actor_id            BigInt            @db.BigInt
   action_type         String            @db.VarChar(30)
   from_status         String?           @db.VarChar(20)
   to_status           String            @db.VarChar(20)
   comment_text        String?           @db.Text
-  created_at          DateTime          @default(now()) @db.DateTime(6)
-  users               users             @relation(fields: [actor_id], references: [id], onUpdate: Restrict, map: "fk_approval_actions_actor")
-  approval_requests   approval_requests @relation(fields: [approval_request_id], references: [id], onUpdate: Restrict, map: "fk_approval_actions_request")
+  created_at          DateTime          @default(now()) @db.Timestamp(6)
+  users               users             @relation(fields: [actor_id], references: [id], onUpdate: Restrict)
+  approval_requests   approval_requests @relation(fields: [approval_request_id], references: [id], onUpdate: Restrict)
 
   @@index([actor_id, created_at], map: "idx_approval_actions_actor_time")
   @@index([approval_request_id, created_at], map: "idx_approval_actions_request_time")
@@ -93,27 +93,27 @@ model approval_actions {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model approval_requests {
-  id                                          BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
-  program_version_id                          BigInt             @db.UnsignedBigInt
+  id                                          BigInt             @id @default(autoincrement()) @db.BigInt
+  program_version_id                          BigInt             @db.BigInt
   request_no                                  String             @unique(map: "uk_approval_requests_no") @db.VarChar(50)
   current_status                              String             @default("PENDING") @db.VarChar(20)
-  requested_by                                BigInt             @db.UnsignedBigInt
-  requested_at                                DateTime           @default(now()) @db.DateTime(6)
-  completed_at                                DateTime?          @db.DateTime(6)
-  review_started_at                           DateTime?          @db.DateTime(6)
-  reviewing_by                                BigInt?            @db.UnsignedBigInt
-  next_reminder_at                            DateTime?          @db.DateTime(6)
-  last_reminded_at                            DateTime?          @db.DateTime(6)
-  reminder_count                              Int                @default(0) @db.UnsignedTinyInt
-  pending_key                                 BigInt?            @unique(map: "uk_approval_requests_pending") @db.UnsignedBigInt
+  requested_by                                BigInt             @db.BigInt
+  requested_at                                DateTime           @default(now()) @db.Timestamp(6)
+  completed_at                                DateTime?          @db.Timestamp(6)
+  review_started_at                           DateTime?          @db.Timestamp(6)
+  reviewing_by                                BigInt?            @db.BigInt
+  next_reminder_at                            DateTime?          @db.Timestamp(6)
+  last_reminded_at                            DateTime?          @db.Timestamp(6)
+  reminder_count                              Int                @default(0) @db.SmallInt
+  pending_key                                 BigInt?            @unique(map: "uk_approval_requests_pending") @db.BigInt
   latest_comment                              String?            @db.Text
   approval_actions                            approval_actions[]
-  users_approval_requests_requested_byTousers users              @relation("approval_requests_requested_byTousers", fields: [requested_by], references: [id], onUpdate: Restrict, map: "fk_approval_requests_requested_by")
-  users_approval_requests_reviewing_byTousers users?             @relation("approval_requests_reviewing_byTousers", fields: [reviewing_by], references: [id], onUpdate: Restrict, map: "fk_approval_requests_reviewing_by")
-  program_versions                            program_versions   @relation(fields: [program_version_id], references: [id], onUpdate: Restrict, map: "fk_approval_requests_version")
+  users_approval_requests_requested_byTousers users              @relation("approval_requests_requested_byTousers", fields: [requested_by], references: [id], onUpdate: Restrict)
+  users_approval_requests_reviewing_byTousers users?             @relation("approval_requests_reviewing_byTousers", fields: [reviewing_by], references: [id], onUpdate: Restrict)
+  program_versions                            program_versions   @relation(fields: [program_version_id], references: [id], onUpdate: Restrict)
 
-  @@index([requested_by], map: "fk_approval_requests_requested_by")
-  @@index([reviewing_by], map: "fk_approval_requests_reviewing_by")
+  @@index([requested_by])
+  @@index([reviewing_by])
   @@index([current_status, requested_at], map: "idx_approval_requests_pending")
   @@index([current_status, next_reminder_at], map: "idx_approval_requests_reminder")
   @@index([program_version_id, requested_at], map: "idx_approval_requests_version")
@@ -121,21 +121,21 @@ model approval_requests {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model audit_logs {
-  id                   BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
-  actor_id             BigInt?               @db.UnsignedBigInt
+  id                   BigInt                @id @default(autoincrement()) @db.BigInt
+  actor_id             BigInt?               @db.BigInt
   actor_username       String?               @db.VarChar(100)
   action               String                @db.VarChar(80)
   entity_type          String                @db.VarChar(100)
-  entity_id            BigInt?               @db.UnsignedBigInt
-  scope_unit_id        BigInt?               @db.UnsignedBigInt
-  old_value            String?               @db.LongText
-  new_value            String?               @db.LongText
+  entity_id            BigInt?               @db.BigInt
+  scope_unit_id        BigInt?               @db.BigInt
+  old_value            String?               @db.Text
+  new_value            String?               @db.Text
   reason               String?               @db.VarChar(1000)
   ip_address           String?               @db.VarChar(45)
   request_id           String?               @db.VarChar(100)
-  created_at           DateTime              @default(now()) @db.DateTime(6)
-  users                users?                @relation(fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_audit_logs_actor")
-  organizational_units organizational_units? @relation(fields: [scope_unit_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_audit_logs_scope_unit")
+  created_at           DateTime              @default(now()) @db.Timestamp(6)
+  users                users?                @relation(fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  organizational_units organizational_units? @relation(fields: [scope_unit_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([action, created_at], map: "idx_audit_logs_action_time")
   @@index([actor_id, created_at], map: "idx_audit_logs_actor_time")
@@ -145,118 +145,117 @@ model audit_logs {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model course_offerings {
-  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
-  registration_period_id BigInt                   @db.UnsignedBigInt
-  course_version_id      BigInt                   @db.UnsignedBigInt
+  id                     BigInt                   @id @default(autoincrement()) @db.BigInt
+  registration_period_id BigInt                   @db.BigInt
+  course_version_id      BigInt                   @db.BigInt
   class_code             String                   @db.VarChar(50)
-  capacity               Int                      @db.UnsignedInt
-  minimum_capacity       Int?                     @db.UnsignedInt
+  capacity               Int                      @db.Integer
+  minimum_capacity       Int?                     @db.Integer
   status                 String                   @default("PLANNED") @db.VarChar(20)
-  created_by             BigInt?                  @db.UnsignedBigInt
-  created_at             DateTime                 @default(now()) @db.DateTime(6)
-  updated_at             DateTime                 @default(now()) @db.DateTime(6)
-  course_versions        course_versions          @relation(fields: [course_version_id], references: [id], onUpdate: Restrict, map: "fk_course_offerings_course_version")
-  users                  users?                   @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_course_offerings_created_by")
-  registration_periods   registration_periods     @relation(fields: [registration_period_id], references: [id], onUpdate: Restrict, map: "fk_course_offerings_period")
+  created_by             BigInt?                  @db.BigInt
+  created_at             DateTime                 @default(now()) @db.Timestamp(6)
+  updated_at             DateTime                 @default(now()) @db.Timestamp(6)
+  course_versions        course_versions          @relation(fields: [course_version_id], references: [id], onUpdate: Restrict)
+  users                  users?                   @relation(fields: [created_by], references: [id], onUpdate: Restrict)
+  registration_periods   registration_periods     @relation(fields: [registration_period_id], references: [id], onUpdate: Restrict)
   course_registrations   course_registrations[]
   student_course_results student_course_results[]
 
   @@unique([registration_period_id, class_code], map: "uk_course_offerings_period_class")
-  @@index([created_by], map: "fk_course_offerings_created_by")
+  @@index([created_by])
   @@index([course_version_id, registration_period_id], map: "idx_course_offerings_course_period")
   @@index([status], map: "idx_course_offerings_status")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model course_outline_versions {
-  id                 BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
-  course_version_id  BigInt          @db.UnsignedBigInt
-  outline_version_no Int             @db.UnsignedInt
-  objectives         String?         @db.LongText
-  content            String?         @db.LongText
-  teaching_methods   String?         @db.LongText
-  assessment_methods String?         @db.LongText
-  references_text    String?         @db.LongText
+  id                 BigInt          @id @default(autoincrement()) @db.BigInt
+  course_version_id  BigInt          @db.BigInt
+  outline_version_no Int             @db.Integer
+  objectives         String?         @db.Text
+  content            String?         @db.Text
+  teaching_methods   String?         @db.Text
+  assessment_methods String?         @db.Text
+  references_text    String?         @db.Text
   file_url           String?         @db.VarChar(1000)
   file_name          String?         @db.VarChar(255)
-  file_size_bytes    Int?            @db.UnsignedInt
+  file_size_bytes    Int?            @db.Integer
   status             String          @default("DRAFT") @db.VarChar(20)
-  published_key      BigInt?         @unique(map: "uk_course_outline_published") @db.UnsignedBigInt
+  published_key      BigInt?         @unique(map: "uk_course_outline_published") @db.BigInt
   effective_from     DateTime?       @db.Date
-  created_by         BigInt?         @db.UnsignedBigInt
-  created_at         DateTime        @default(now()) @db.DateTime(6)
-  updated_at         DateTime        @default(now()) @db.DateTime(6)
-  course_versions    course_versions @relation(fields: [course_version_id], references: [id], onUpdate: Restrict, map: "fk_course_outline_course_version")
-  users              users?          @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_course_outline_created_by")
+  created_by         BigInt?         @db.BigInt
+  created_at         DateTime        @default(now()) @db.Timestamp(6)
+  updated_at         DateTime        @default(now()) @db.Timestamp(6)
+  course_versions    course_versions @relation(fields: [course_version_id], references: [id], onUpdate: Restrict)
+  users              users?          @relation(fields: [created_by], references: [id], onUpdate: Restrict)
 
   @@unique([course_version_id, outline_version_no], map: "uk_course_outline_versions")
-  @@index([created_by], map: "fk_course_outline_created_by")
+  @@index([created_by])
   @@index([course_version_id, status], map: "idx_course_outline_status")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model course_registrations {
-  id                 BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
-  student_id         BigInt           @db.UnsignedBigInt
-  course_offering_id BigInt           @db.UnsignedBigInt
+  id                 BigInt           @id @default(autoincrement()) @db.BigInt
+  student_id         BigInt           @db.BigInt
+  course_offering_id BigInt           @db.BigInt
   status             String           @default("REGISTERED") @db.VarChar(20)
-  registered_at      DateTime         @default(now()) @db.DateTime(6)
-  status_changed_at  DateTime         @default(now()) @db.DateTime(6)
-  registered_by      BigInt?          @db.UnsignedBigInt
+  registered_at      DateTime         @default(now()) @db.Timestamp(6)
+  status_changed_at  DateTime         @default(now()) @db.Timestamp(6)
+  registered_by      BigInt?          @db.BigInt
   note               String?          @db.VarChar(1000)
-  course_offerings   course_offerings @relation(fields: [course_offering_id], references: [id], onUpdate: Restrict, map: "fk_course_registrations_offering")
-  users              users?           @relation(fields: [registered_by], references: [id], onUpdate: Restrict, map: "fk_course_registrations_registered_by")
-  students           students         @relation(fields: [student_id], references: [id], onUpdate: Restrict, map: "fk_course_registrations_student")
+  course_offerings   course_offerings @relation(fields: [course_offering_id], references: [id], onUpdate: Restrict)
+  users              users?           @relation(fields: [registered_by], references: [id], onUpdate: Restrict)
+  students           students         @relation(fields: [student_id], references: [id], onUpdate: Restrict)
 
   @@unique([student_id, course_offering_id], map: "uk_course_registrations_student_offering")
-  @@index([registered_by], map: "fk_course_registrations_registered_by")
+  @@index([registered_by])
   @@index([course_offering_id, status], map: "idx_course_registrations_offering_status")
   @@index([student_id, status, registered_at], map: "idx_course_registrations_student_status")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model course_versions {
-  id                      BigInt                    @id @default(autoincrement()) @db.UnsignedBigInt
-  course_id               BigInt                    @db.UnsignedBigInt
-  version_no              Int                       @db.UnsignedInt
+  id                      BigInt                    @id @default(autoincrement()) @db.BigInt
+  course_id               BigInt                    @db.BigInt
+  version_no              Int                       @db.Integer
   course_name             String                    @db.VarChar(255)
   english_name            String?                   @db.VarChar(255)
   credits                 Decimal                   @db.Decimal(5, 2)
-  theory_hours            Int                       @default(0) @db.UnsignedSmallInt
-  practice_hours          Int                       @default(0) @db.UnsignedSmallInt
+  theory_hours            Int                       @default(0) @db.SmallInt
+  practice_hours          Int                       @default(0) @db.SmallInt
   description             String?                   @db.Text
   search_text             String?                   @db.VarChar(600)
   effective_from          DateTime                  @db.Date
   effective_to            DateTime?                 @db.Date
   status                  String                    @default("ACTIVE") @db.VarChar(20)
-  active_key              BigInt?                   @unique(map: "uk_course_versions_active") @db.UnsignedBigInt
-  created_by              BigInt?                   @db.UnsignedBigInt
-  created_at              DateTime                  @default(now()) @db.DateTime(6)
+  active_key              BigInt?                   @unique(map: "uk_course_versions_active") @db.BigInt
+  created_by              BigInt?                   @db.BigInt
+  created_at              DateTime                  @default(now()) @db.Timestamp(6)
   course_offerings        course_offerings[]
   course_outline_versions course_outline_versions[]
-  courses                 courses                   @relation(fields: [course_id], references: [id], onUpdate: Restrict, map: "fk_course_versions_course")
-  users                   users?                    @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_course_versions_created_by")
+  courses                 courses                   @relation(fields: [course_id], references: [id], onUpdate: Restrict)
+  users                   users?                    @relation(fields: [created_by], references: [id], onUpdate: Restrict)
   curriculum_courses      curriculum_courses[]
   student_course_results  student_course_results[]
 
   @@unique([course_id, version_no], map: "uk_course_versions_course_version")
-  @@index([created_by], map: "fk_course_versions_created_by")
+  @@index([created_by])
   @@index([course_id, effective_from], map: "idx_course_versions_course_effective")
   @@index([status], map: "idx_course_versions_status")
-  @@fulltext([search_text], map: "ft_course_versions_search")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model courses {
-  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
-  owning_unit_id         BigInt                   @db.UnsignedBigInt
+  id                     BigInt                   @id @default(autoincrement()) @db.BigInt
+  owning_unit_id         BigInt                   @db.BigInt
   course_code            String                   @unique(map: "uk_courses_course_code") @db.VarChar(50)
   status                 String                   @default("ACTIVE") @db.VarChar(20)
-  created_at             DateTime                 @default(now()) @db.DateTime(6)
-  updated_at             DateTime                 @default(now()) @db.DateTime(6)
-  retired_at             DateTime?                @db.DateTime(6)
+  created_at             DateTime                 @default(now()) @db.Timestamp(6)
+  updated_at             DateTime                 @default(now()) @db.Timestamp(6)
+  retired_at             DateTime?                @db.Timestamp(6)
   course_versions        course_versions[]
-  organizational_units   organizational_units     @relation(fields: [owning_unit_id], references: [id], onUpdate: Restrict, map: "fk_courses_owning_unit")
+  organizational_units   organizational_units     @relation(fields: [owning_unit_id], references: [id], onUpdate: Restrict)
   curriculum_courses     curriculum_courses[]
   student_course_results student_course_results[]
 
@@ -266,11 +265,11 @@ model courses {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model curriculum_course_plos {
-  curriculum_course_id      BigInt                    @db.UnsignedBigInt
-  plo_id                    BigInt                    @db.UnsignedBigInt
+  curriculum_course_id      BigInt                    @db.BigInt
+  plo_id                    BigInt                    @db.BigInt
   contribution_level        String?                   @db.VarChar(20)
-  curriculum_courses        curriculum_courses        @relation(fields: [curriculum_course_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_course_plos_course")
-  program_learning_outcomes program_learning_outcomes @relation(fields: [plo_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_course_plos_plo")
+  curriculum_courses        curriculum_courses        @relation(fields: [curriculum_course_id], references: [id], onUpdate: Restrict)
+  program_learning_outcomes program_learning_outcomes @relation(fields: [plo_id], references: [id], onUpdate: Restrict)
 
   @@id([curriculum_course_id, plo_id])
   @@index([plo_id], map: "idx_curriculum_course_plos_plo")
@@ -278,21 +277,21 @@ model curriculum_course_plos {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model curriculum_courses {
-  id                                                                                                      BigInt                     @id @default(autoincrement()) @db.UnsignedBigInt
-  curriculum_group_id                                                                                     BigInt                     @db.UnsignedBigInt
-  program_version_track_id                                                                                BigInt                     @db.UnsignedBigInt
-  course_version_id                                                                                       BigInt                     @db.UnsignedBigInt
-  course_id                                                                                               BigInt                     @db.UnsignedBigInt
+  id                                                                                                      BigInt                     @id @default(autoincrement()) @db.BigInt
+  curriculum_group_id                                                                                     BigInt                     @db.BigInt
+  program_version_track_id                                                                                BigInt                     @db.BigInt
+  course_version_id                                                                                       BigInt                     @db.BigInt
+  course_id                                                                                               BigInt                     @db.BigInt
   requirement_type                                                                                        String                     @db.VarChar(20)
-  suggested_semester                                                                                      Int?                       @db.UnsignedTinyInt
-  display_order                                                                                           Int                        @default(0) @db.UnsignedInt
+  suggested_semester                                                                                      Int?                       @db.SmallInt
+  display_order                                                                                           Int                        @default(0) @db.Integer
   notes                                                                                                   String?                    @db.VarChar(1000)
-  created_at                                                                                              DateTime                   @default(now()) @db.DateTime(6)
+  created_at                                                                                              DateTime                   @default(now()) @db.Timestamp(6)
   curriculum_course_plos                                                                                  curriculum_course_plos[]
-  courses                                                                                                 courses                    @relation(fields: [course_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_courses_course")
-  course_versions                                                                                         course_versions            @relation(fields: [course_version_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_courses_course_version")
-  curriculum_groups                                                                                       curriculum_groups          @relation(fields: [curriculum_group_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_courses_group")
-  program_version_tracks                                                                                  program_version_tracks     @relation(fields: [program_version_track_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_courses_track")
+  courses                                                                                                 courses                    @relation(fields: [course_id], references: [id], onUpdate: Restrict)
+  course_versions                                                                                         course_versions            @relation(fields: [course_version_id], references: [id], onUpdate: Restrict)
+  curriculum_groups                                                                                       curriculum_groups          @relation(fields: [curriculum_group_id], references: [id], onUpdate: Restrict)
+  program_version_tracks                                                                                  program_version_tracks     @relation(fields: [program_version_track_id], references: [id], onUpdate: Restrict)
   curriculum_prerequisites_curriculum_prerequisites_curriculum_course_idTocurriculum_courses              curriculum_prerequisites[] @relation("curriculum_prerequisites_curriculum_course_idTocurriculum_courses")
   curriculum_prerequisites_curriculum_prerequisites_prerequisite_curriculum_course_idTocurriculum_courses curriculum_prerequisites[] @relation("curriculum_prerequisites_prerequisite_curriculum_course_idTocurriculum_courses")
 
@@ -305,19 +304,19 @@ model curriculum_courses {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model curriculum_groups {
-  id                       BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
-  program_version_track_id BigInt                 @db.UnsignedBigInt
-  parent_group_id          BigInt?                @db.UnsignedBigInt
+  id                       BigInt                 @id @default(autoincrement()) @db.BigInt
+  program_version_track_id BigInt                 @db.BigInt
+  parent_group_id          BigInt?                @db.BigInt
   group_code               String                 @db.VarChar(50)
   group_name               String                 @db.VarChar(255)
   minimum_credits          Decimal                @default(0.00) @db.Decimal(6, 2)
   maximum_credits          Decimal?               @db.Decimal(6, 2)
-  display_order            Int                    @default(0) @db.UnsignedInt
-  created_at               DateTime               @default(now()) @db.DateTime(6)
+  display_order            Int                    @default(0) @db.Integer
+  created_at               DateTime               @default(now()) @db.Timestamp(6)
   curriculum_courses       curriculum_courses[]
-  curriculum_groups        curriculum_groups?     @relation("curriculum_groupsTocurriculum_groups", fields: [parent_group_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_curriculum_groups_parent")
+  curriculum_groups        curriculum_groups?     @relation("curriculum_groupsTocurriculum_groups", fields: [parent_group_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   other_curriculum_groups  curriculum_groups[]    @relation("curriculum_groupsTocurriculum_groups")
-  program_version_tracks   program_version_tracks @relation(fields: [program_version_track_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_groups_track")
+  program_version_tracks   program_version_tracks @relation(fields: [program_version_track_id], references: [id], onUpdate: Restrict)
 
   @@unique([program_version_track_id, group_code], map: "uk_curriculum_groups_code")
   @@index([parent_group_id], map: "idx_curriculum_groups_parent")
@@ -326,13 +325,13 @@ model curriculum_groups {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model curriculum_prerequisites {
-  id                                                                                                BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
-  curriculum_course_id                                                                              BigInt             @db.UnsignedBigInt
-  prerequisite_curriculum_course_id                                                                 BigInt             @db.UnsignedBigInt
+  id                                                                                                BigInt             @id @default(autoincrement()) @db.BigInt
+  curriculum_course_id                                                                              BigInt             @db.BigInt
+  prerequisite_curriculum_course_id                                                                 BigInt             @db.BigInt
   minimum_grade                                                                                     String?            @db.VarChar(20)
-  created_at                                                                                        DateTime           @default(now()) @db.DateTime(6)
-  curriculum_courses_curriculum_prerequisites_curriculum_course_idTocurriculum_courses              curriculum_courses @relation("curriculum_prerequisites_curriculum_course_idTocurriculum_courses", fields: [curriculum_course_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_prerequisites_course")
-  curriculum_courses_curriculum_prerequisites_prerequisite_curriculum_course_idTocurriculum_courses curriculum_courses @relation("curriculum_prerequisites_prerequisite_curriculum_course_idTocurriculum_courses", fields: [prerequisite_curriculum_course_id], references: [id], onUpdate: Restrict, map: "fk_curriculum_prerequisites_required_course")
+  created_at                                                                                        DateTime           @default(now()) @db.Timestamp(6)
+  curriculum_courses_curriculum_prerequisites_curriculum_course_idTocurriculum_courses              curriculum_courses @relation("curriculum_prerequisites_curriculum_course_idTocurriculum_courses", fields: [curriculum_course_id], references: [id], onUpdate: Restrict)
+  curriculum_courses_curriculum_prerequisites_prerequisite_curriculum_course_idTocurriculum_courses curriculum_courses @relation("curriculum_prerequisites_prerequisite_curriculum_course_idTocurriculum_courses", fields: [prerequisite_curriculum_course_id], references: [id], onUpdate: Restrict)
 
   @@unique([curriculum_course_id, prerequisite_curriculum_course_id], map: "uk_curriculum_prerequisites_pair")
   @@index([prerequisite_curriculum_course_id], map: "idx_curriculum_prerequisites_target")
@@ -340,11 +339,11 @@ model curriculum_prerequisites {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model education_level_tracks {
-  education_level_id BigInt           @db.UnsignedBigInt
-  study_track_id     BigInt           @db.UnsignedBigInt
-  display_order      Int              @default(0) @db.UnsignedInt
-  education_levels   education_levels @relation(fields: [education_level_id], references: [id], onUpdate: Restrict, map: "fk_education_level_tracks_level")
-  study_tracks       study_tracks     @relation(fields: [study_track_id], references: [id], onUpdate: Restrict, map: "fk_education_level_tracks_track")
+  education_level_id BigInt           @db.BigInt
+  study_track_id     BigInt           @db.BigInt
+  display_order      Int              @default(0) @db.Integer
+  education_levels   education_levels @relation(fields: [education_level_id], references: [id], onUpdate: Restrict)
+  study_tracks       study_tracks     @relation(fields: [study_track_id], references: [id], onUpdate: Restrict)
 
   @@id([education_level_id, study_track_id])
   @@index([study_track_id], map: "idx_education_level_tracks_track")
@@ -352,7 +351,7 @@ model education_level_tracks {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model education_levels {
-  id                         BigInt                       @id @default(autoincrement()) @db.UnsignedBigInt
+  id                         BigInt                       @id @default(autoincrement()) @db.BigInt
   level_code                 String                       @unique(map: "uk_education_levels_code") @db.VarChar(30)
   level_name                 String                       @db.VarChar(150)
   min_total_credits          Decimal?                     @db.Decimal(6, 2)
@@ -360,7 +359,7 @@ model education_levels {
   min_elective_ratio         Decimal?                     @db.Decimal(5, 2)
   max_elective_ratio         Decimal?                     @db.Decimal(5, 2)
   status                     String                       @default("ACTIVE") @db.VarChar(20)
-  created_at                 DateTime                     @default(now()) @db.DateTime(6)
+  created_at                 DateTime                     @default(now()) @db.Timestamp(6)
   education_level_tracks     education_level_tracks[]
   registration_period_scopes registration_period_scopes[]
   training_programs          training_programs[]
@@ -368,20 +367,20 @@ model education_levels {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model import_batches {
-  id              BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  id              BigInt        @id @default(autoincrement()) @db.BigInt
   import_type     String        @db.VarChar(50)
   source_filename String        @db.VarChar(500)
   status          String        @default("UPLOADED") @db.VarChar(20)
-  total_rows      Int           @default(0) @db.UnsignedInt
-  valid_rows      Int           @default(0) @db.UnsignedInt
-  invalid_rows    Int           @default(0) @db.UnsignedInt
-  created_by      BigInt        @db.UnsignedBigInt
-  created_at      DateTime      @default(now()) @db.DateTime(6)
-  confirmed_at    DateTime?     @db.DateTime(6)
-  committed_at    DateTime?     @db.DateTime(6)
+  total_rows      Int           @default(0) @db.Integer
+  valid_rows      Int           @default(0) @db.Integer
+  invalid_rows    Int           @default(0) @db.Integer
+  created_by      BigInt        @db.BigInt
+  created_at      DateTime      @default(now()) @db.Timestamp(6)
+  confirmed_at    DateTime?     @db.Timestamp(6)
+  committed_at    DateTime?     @db.Timestamp(6)
   failure_reason  String?       @db.VarChar(1000)
   file_sha256     String?       @db.Char(64)
-  users           users         @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_import_batches_created_by")
+  users           users         @relation(fields: [created_by], references: [id], onUpdate: Restrict)
   import_rows     import_rows[]
 
   @@index([created_by, created_at], map: "idx_import_batches_creator")
@@ -391,28 +390,28 @@ model import_batches {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model import_errors {
-  id            BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
-  import_row_id BigInt      @db.UnsignedBigInt
+  id            BigInt      @id @default(autoincrement()) @db.BigInt
+  import_row_id BigInt      @db.BigInt
   field_name    String?     @db.VarChar(150)
   error_code    String      @db.VarChar(100)
   error_message String      @db.VarChar(1000)
-  created_at    DateTime    @default(now()) @db.DateTime(6)
-  import_rows   import_rows @relation(fields: [import_row_id], references: [id], onUpdate: Restrict, map: "fk_import_errors_row")
+  created_at    DateTime    @default(now()) @db.Timestamp(6)
+  import_rows   import_rows @relation(fields: [import_row_id], references: [id], onUpdate: Restrict)
 
   @@index([import_row_id], map: "idx_import_errors_row")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model import_rows {
-  id              BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
-  import_batch_id BigInt          @db.UnsignedBigInt
-  row_no          Int             @db.UnsignedInt
-  raw_data        String          @db.LongText
-  normalized_data String?         @db.LongText
+  id              BigInt          @id @default(autoincrement()) @db.BigInt
+  import_batch_id BigInt          @db.BigInt
+  row_no          Int             @db.Integer
+  raw_data        String          @db.Text
+  normalized_data String?         @db.Text
   row_status      String          @default("PENDING") @db.VarChar(20)
-  created_at      DateTime        @default(now()) @db.DateTime(6)
+  created_at      DateTime        @default(now()) @db.Timestamp(6)
   import_errors   import_errors[]
-  import_batches  import_batches  @relation(fields: [import_batch_id], references: [id], onUpdate: Restrict, map: "fk_import_rows_batch")
+  import_batches  import_batches  @relation(fields: [import_batch_id], references: [id], onUpdate: Restrict)
 
   @@unique([import_batch_id, row_no], map: "uk_import_rows_batch_row")
   @@index([import_batch_id, row_status], map: "idx_import_rows_status")
@@ -420,14 +419,14 @@ model import_rows {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model majors {
-  id                         BigInt                       @id @default(autoincrement()) @db.UnsignedBigInt
-  organizational_unit_id     BigInt                       @db.UnsignedBigInt
+  id                         BigInt                       @id @default(autoincrement()) @db.BigInt
+  organizational_unit_id     BigInt                       @db.BigInt
   major_code                 String                       @unique(map: "uk_majors_code") @db.VarChar(50)
   major_name                 String                       @db.VarChar(255)
   status                     String                       @default("ACTIVE") @db.VarChar(20)
-  created_at                 DateTime                     @default(now()) @db.DateTime(6)
-  updated_at                 DateTime                     @default(now()) @db.DateTime(6)
-  organizational_units       organizational_units         @relation(fields: [organizational_unit_id], references: [id], onUpdate: Restrict, map: "fk_majors_org_unit")
+  created_at                 DateTime                     @default(now()) @db.Timestamp(6)
+  updated_at                 DateTime                     @default(now()) @db.Timestamp(6)
+  organizational_units       organizational_units         @relation(fields: [organizational_unit_id], references: [id], onUpdate: Restrict)
   registration_period_scopes registration_period_scopes[]
   training_programs          training_programs[]
   user_scopes                user_scopes[]
@@ -437,17 +436,17 @@ model majors {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model notification_deliveries {
-  id              BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
-  notification_id BigInt        @db.UnsignedBigInt
+  id              BigInt        @id @default(autoincrement()) @db.BigInt
+  notification_id BigInt        @db.BigInt
   channel         String        @default("EMAIL") @db.VarChar(20)
   recipient_email String        @db.VarChar(255)
   status          String        @default("PENDING") @db.VarChar(20)
-  attempt_count   Int           @default(0) @db.UnsignedTinyInt
-  next_attempt_at DateTime?     @db.DateTime(6)
+  attempt_count   Int           @default(0) @db.SmallInt
+  next_attempt_at DateTime?     @db.Timestamp(6)
   last_error      String?       @db.VarChar(1000)
-  sent_at         DateTime?     @db.DateTime(6)
-  created_at      DateTime      @default(now()) @db.DateTime(6)
-  notifications   notifications @relation(fields: [notification_id], references: [id], onUpdate: Restrict, map: "fk_notification_deliveries_notification")
+  sent_at         DateTime?     @db.Timestamp(6)
+  created_at      DateTime      @default(now()) @db.Timestamp(6)
+  notifications   notifications @relation(fields: [notification_id], references: [id], onUpdate: Restrict)
 
   @@index([notification_id], map: "idx_notification_deliveries_notification")
   @@index([status, next_attempt_at], map: "idx_notification_deliveries_queue")
@@ -455,33 +454,33 @@ model notification_deliveries {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model notifications {
-  id                                     BigInt                    @id @default(autoincrement()) @db.UnsignedBigInt
-  sender_id                              BigInt?                   @db.UnsignedBigInt
-  receiver_id                            BigInt                    @db.UnsignedBigInt
+  id                                     BigInt                    @id @default(autoincrement()) @db.BigInt
+  sender_id                              BigInt?                   @db.BigInt
+  receiver_id                            BigInt                    @db.BigInt
   notification_type                      String                    @db.VarChar(50)
   title                                  String                    @db.VarChar(255)
   content                                String                    @db.Text
   related_entity_type                    String?                   @db.VarChar(100)
-  related_entity_id                      BigInt?                   @db.UnsignedBigInt
+  related_entity_id                      BigInt?                   @db.BigInt
   dedupe_key                             String?                   @unique(map: "uk_notifications_dedupe") @db.VarChar(150)
   is_read                                Boolean                   @default(false)
-  read_at                                DateTime?                 @db.DateTime(6)
-  created_at                             DateTime                  @default(now()) @db.DateTime(6)
+  read_at                                DateTime?                 @db.Timestamp(6)
+  created_at                             DateTime                  @default(now()) @db.Timestamp(6)
   notification_deliveries                notification_deliveries[]
-  users_notifications_receiver_idTousers users                     @relation("notifications_receiver_idTousers", fields: [receiver_id], references: [id], onUpdate: Restrict, map: "fk_notifications_receiver")
-  users_notifications_sender_idTousers   users?                    @relation("notifications_sender_idTousers", fields: [sender_id], references: [id], onUpdate: Restrict, map: "fk_notifications_sender")
+  users_notifications_receiver_idTousers users                     @relation("notifications_receiver_idTousers", fields: [receiver_id], references: [id], onUpdate: Restrict)
+  users_notifications_sender_idTousers   users?                    @relation("notifications_sender_idTousers", fields: [sender_id], references: [id], onUpdate: Restrict)
 
-  @@index([sender_id], map: "fk_notifications_sender")
+  @@index([sender_id])
   @@index([receiver_id, is_read, created_at], map: "idx_notifications_receiver_unread")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model organizational_unit_closure {
-  ancestor_id                                                                          BigInt               @db.UnsignedBigInt
-  descendant_id                                                                        BigInt               @db.UnsignedBigInt
-  depth                                                                                Int                  @db.UnsignedSmallInt
-  organizational_units_organizational_unit_closure_ancestor_idToorganizational_units   organizational_units @relation("organizational_unit_closure_ancestor_idToorganizational_units", fields: [ancestor_id], references: [id], onUpdate: Restrict, map: "fk_org_unit_closure_ancestor")
-  organizational_units_organizational_unit_closure_descendant_idToorganizational_units organizational_units @relation("organizational_unit_closure_descendant_idToorganizational_units", fields: [descendant_id], references: [id], onUpdate: Restrict, map: "fk_org_unit_closure_descendant")
+  ancestor_id                                                                          BigInt               @db.BigInt
+  descendant_id                                                                        BigInt               @db.BigInt
+  depth                                                                                Int                  @db.SmallInt
+  organizational_units_organizational_unit_closure_ancestor_idToorganizational_units   organizational_units @relation("organizational_unit_closure_ancestor_idToorganizational_units", fields: [ancestor_id], references: [id], onUpdate: Restrict)
+  organizational_units_organizational_unit_closure_descendant_idToorganizational_units organizational_units @relation("organizational_unit_closure_descendant_idToorganizational_units", fields: [descendant_id], references: [id], onUpdate: Restrict)
 
   @@id([ancestor_id, descendant_id])
   @@index([descendant_id], map: "idx_org_unit_closure_descendant")
@@ -489,20 +488,20 @@ model organizational_unit_closure {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model organizational_units {
-  id                                                                                          BigInt                        @id @default(autoincrement()) @db.UnsignedBigInt
-  parent_id                                                                                   BigInt?                       @db.UnsignedBigInt
+  id                                                                                          BigInt                        @id @default(autoincrement()) @db.BigInt
+  parent_id                                                                                   BigInt?                       @db.BigInt
   unit_code                                                                                   String                        @unique(map: "uk_organizational_units_code") @db.VarChar(50)
   unit_name                                                                                   String                        @db.VarChar(255)
   unit_type                                                                                   String                        @db.VarChar(30)
   status                                                                                      String                        @default("ACTIVE") @db.VarChar(20)
-  created_at                                                                                  DateTime                      @default(now()) @db.DateTime(6)
-  updated_at                                                                                  DateTime                      @default(now()) @db.DateTime(6)
+  created_at                                                                                  DateTime                      @default(now()) @db.Timestamp(6)
+  updated_at                                                                                  DateTime                      @default(now()) @db.Timestamp(6)
   audit_logs                                                                                  audit_logs[]
   courses                                                                                     courses[]
   majors                                                                                      majors[]
   organizational_unit_closure_organizational_unit_closure_ancestor_idToorganizational_units   organizational_unit_closure[] @relation("organizational_unit_closure_ancestor_idToorganizational_units")
   organizational_unit_closure_organizational_unit_closure_descendant_idToorganizational_units organizational_unit_closure[] @relation("organizational_unit_closure_descendant_idToorganizational_units")
-  organizational_units                                                                        organizational_units?         @relation("organizational_unitsToorganizational_units", fields: [parent_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_organizational_units_parent")
+  organizational_units                                                                        organizational_units?         @relation("organizational_unitsToorganizational_units", fields: [parent_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   other_organizational_units                                                                  organizational_units[]        @relation("organizational_unitsToorganizational_units")
   students                                                                                    students[]
   training_programs                                                                           training_programs[]
@@ -514,14 +513,14 @@ model organizational_units {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model password_reset_tokens {
-  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  user_id      BigInt    @db.UnsignedBigInt
+  id           BigInt    @id @default(autoincrement()) @db.BigInt
+  user_id      BigInt    @db.BigInt
   token_hash   String    @unique(map: "uk_password_reset_tokens_hash") @db.VarChar(255)
-  expires_at   DateTime  @db.DateTime(6)
-  used_at      DateTime? @db.DateTime(6)
+  expires_at   DateTime  @db.Timestamp(6)
+  used_at      DateTime? @db.Timestamp(6)
   requested_ip String?   @db.VarChar(45)
-  created_at   DateTime  @default(now()) @db.DateTime(6)
-  users        users     @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_password_reset_tokens_user")
+  created_at   DateTime  @default(now()) @db.Timestamp(6)
+  users        users     @relation(fields: [user_id], references: [id], onUpdate: Restrict)
 
   @@index([expires_at], map: "idx_password_reset_tokens_expires")
   @@index([user_id, expires_at], map: "idx_password_reset_tokens_user_expiry")
@@ -529,26 +528,26 @@ model password_reset_tokens {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model permissions {
-  id               BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  id               BigInt             @id @default(autoincrement()) @db.BigInt
   permission_code  String             @unique(map: "uk_permissions_code") @db.VarChar(100)
   permission_name  String             @db.VarChar(200)
   module_code      String             @default("GENERAL") @db.VarChar(50)
   description      String?            @db.VarChar(500)
-  created_at       DateTime           @default(now()) @db.DateTime(6)
+  created_at       DateTime           @default(now()) @db.Timestamp(6)
   role_permissions role_permissions[]
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model program_learning_outcomes {
-  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
-  program_version_id     BigInt                   @db.UnsignedBigInt
+  id                     BigInt                   @id @default(autoincrement()) @db.BigInt
+  program_version_id     BigInt                   @db.BigInt
   plo_code               String                   @db.VarChar(50)
   description            String                   @db.Text
   status                 String                   @default("ACTIVE") @db.VarChar(20)
-  display_order          Int                      @default(0) @db.UnsignedInt
-  created_at             DateTime                 @default(now()) @db.DateTime(6)
+  display_order          Int                      @default(0) @db.Integer
+  created_at             DateTime                 @default(now()) @db.Timestamp(6)
   curriculum_course_plos curriculum_course_plos[]
-  program_versions       program_versions         @relation(fields: [program_version_id], references: [id], onUpdate: Restrict, map: "fk_program_learning_outcomes_version")
+  program_versions       program_versions         @relation(fields: [program_version_id], references: [id], onUpdate: Restrict)
 
   @@unique([program_version_id, plo_code], map: "uk_program_learning_outcomes_code")
   @@index([program_version_id, display_order], map: "idx_program_learning_outcomes_version")
@@ -556,18 +555,18 @@ model program_learning_outcomes {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model program_version_tracks {
-  id                          BigInt                        @id @default(autoincrement()) @db.UnsignedBigInt
-  program_version_id          BigInt                        @db.UnsignedBigInt
-  study_track_id              BigInt?                       @db.UnsignedBigInt
+  id                          BigInt                        @id @default(autoincrement()) @db.BigInt
+  program_version_id          BigInt                        @db.BigInt
+  study_track_id              BigInt?                       @db.BigInt
   track_code_snapshot         String                        @db.VarChar(50)
   track_name_snapshot         String                        @db.VarChar(150)
   required_total_credits      Decimal                       @db.Decimal(6, 2)
   status                      String                        @default("ACTIVE") @db.VarChar(20)
-  created_at                  DateTime                      @default(now()) @db.DateTime(6)
+  created_at                  DateTime                      @default(now()) @db.Timestamp(6)
   curriculum_courses          curriculum_courses[]
   curriculum_groups           curriculum_groups[]
-  study_tracks                study_tracks?                 @relation(fields: [study_track_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_program_version_tracks_track")
-  program_versions            program_versions              @relation(fields: [program_version_id], references: [id], onUpdate: Restrict, map: "fk_program_version_tracks_version")
+  study_tracks                study_tracks?                 @relation(fields: [study_track_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  program_versions            program_versions              @relation(fields: [program_version_id], references: [id], onUpdate: Restrict)
   student_program_assignments student_program_assignments[]
 
   @@unique([program_version_id, track_code_snapshot], map: "uk_program_version_tracks_code")
@@ -577,69 +576,68 @@ model program_version_tracks {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model program_versions {
-  id                         BigInt                       @id @default(autoincrement()) @db.UnsignedBigInt
-  program_id                 BigInt                       @db.UnsignedBigInt
-  source_program_version_id  BigInt?                      @db.UnsignedBigInt
+  id                         BigInt                       @id @default(autoincrement()) @db.BigInt
+  program_id                 BigInt                       @db.BigInt
+  source_program_version_id  BigInt?                      @db.BigInt
   version_code               String                       @db.VarChar(50)
   program_name_snapshot      String                       @db.VarChar(255)
   search_text                String?                      @db.VarChar(600)
-  cohort_year                Int                          @db.UnsignedSmallInt
+  cohort_year                Int                          @db.SmallInt
   status                     String                       @default("DRAFT") @db.VarChar(30)
   status_reason              String?                      @db.VarChar(1000)
-  published_key              BigInt?                      @unique(map: "uk_program_versions_published") @db.UnsignedBigInt
+  published_key              BigInt?                      @unique(map: "uk_program_versions_published") @db.BigInt
   effective_from             DateTime?                    @db.Date
   effective_to               DateTime?                    @db.Date
-  submitted_at               DateTime?                    @db.DateTime(6)
-  published_at               DateTime?                    @db.DateTime(6)
-  archived_at                DateTime?                    @db.DateTime(6)
-  retired_at                 DateTime?                    @db.DateTime(6)
-  locked_at                  DateTime?                    @db.DateTime(6)
-  created_by                 BigInt?                      @db.UnsignedBigInt
-  created_at                 DateTime                     @default(now()) @db.DateTime(6)
-  updated_at                 DateTime                     @default(now()) @db.DateTime(6)
+  submitted_at               DateTime?                    @db.Timestamp(6)
+  published_at               DateTime?                    @db.Timestamp(6)
+  archived_at                DateTime?                    @db.Timestamp(6)
+  retired_at                 DateTime?                    @db.Timestamp(6)
+  locked_at                  DateTime?                    @db.Timestamp(6)
+  created_by                 BigInt?                      @db.BigInt
+  created_at                 DateTime                     @default(now()) @db.Timestamp(6)
+  updated_at                 DateTime                     @default(now()) @db.Timestamp(6)
   approval_requests          approval_requests[]
   program_learning_outcomes  program_learning_outcomes[]
   program_version_tracks     program_version_tracks[]
-  users                      users?                       @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_program_versions_created_by")
-  training_programs          training_programs            @relation(fields: [program_id], references: [id], onUpdate: Restrict, map: "fk_program_versions_program")
-  program_versions           program_versions?            @relation("program_versionsToprogram_versions", fields: [source_program_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_program_versions_source")
+  users                      users?                       @relation(fields: [created_by], references: [id], onUpdate: Restrict)
+  training_programs          training_programs            @relation(fields: [program_id], references: [id], onUpdate: Restrict)
+  program_versions           program_versions?            @relation("program_versionsToprogram_versions", fields: [source_program_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   other_program_versions     program_versions[]           @relation("program_versionsToprogram_versions")
   registration_period_scopes registration_period_scopes[]
 
   @@unique([program_id, version_code], map: "uk_program_versions_code")
-  @@index([created_by], map: "fk_program_versions_created_by")
+  @@index([created_by])
   @@index([cohort_year, status], map: "idx_program_versions_cohort_status")
   @@index([program_id, cohort_year], map: "idx_program_versions_program_cohort")
   @@index([source_program_version_id], map: "idx_program_versions_source")
   @@index([status], map: "idx_program_versions_status")
-  @@fulltext([search_text], map: "ft_program_versions_search")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model registration_period_rules {
-  registration_period_id BigInt               @id @db.UnsignedBigInt
+  registration_period_id BigInt               @id @db.BigInt
   minimum_credits        Decimal?             @db.Decimal(6, 2)
   maximum_credits        Decimal?             @db.Decimal(6, 2)
   allow_withdrawal       Boolean              @default(true)
-  withdrawal_deadline    DateTime?            @db.DateTime(6)
-  registration_periods   registration_periods @relation(fields: [registration_period_id], references: [id], onUpdate: Restrict, map: "fk_registration_period_rules_period")
+  withdrawal_deadline    DateTime?            @db.Timestamp(6)
+  registration_periods   registration_periods @relation(fields: [registration_period_id], references: [id], onUpdate: Restrict)
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model registration_period_scopes {
-  id                     BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
-  registration_period_id BigInt               @db.UnsignedBigInt
-  education_level_id     BigInt?              @db.UnsignedBigInt
-  major_id               BigInt?              @db.UnsignedBigInt
-  cohort_year            Int?                 @db.UnsignedSmallInt
-  program_version_id     BigInt?              @db.UnsignedBigInt
-  created_at             DateTime             @default(now()) @db.DateTime(6)
-  education_levels       education_levels?    @relation(fields: [education_level_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_registration_period_scopes_level")
-  majors                 majors?              @relation(fields: [major_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_registration_period_scopes_major")
-  registration_periods   registration_periods @relation(fields: [registration_period_id], references: [id], onUpdate: Restrict, map: "fk_registration_period_scopes_period")
-  program_versions       program_versions?    @relation(fields: [program_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_registration_period_scopes_program_version")
+  id                     BigInt               @id @default(autoincrement()) @db.BigInt
+  registration_period_id BigInt               @db.BigInt
+  education_level_id     BigInt?              @db.BigInt
+  major_id               BigInt?              @db.BigInt
+  cohort_year            Int?                 @db.SmallInt
+  program_version_id     BigInt?              @db.BigInt
+  created_at             DateTime             @default(now()) @db.Timestamp(6)
+  education_levels       education_levels?    @relation(fields: [education_level_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  majors                 majors?              @relation(fields: [major_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  registration_periods   registration_periods @relation(fields: [registration_period_id], references: [id], onUpdate: Restrict)
+  program_versions       program_versions?    @relation(fields: [program_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@index([education_level_id], map: "fk_registration_period_scopes_level")
+  @@index([education_level_id])
   @@index([major_id, education_level_id], map: "idx_registration_period_scopes_major_level")
   @@index([registration_period_id], map: "idx_registration_period_scopes_period")
   @@index([program_version_id], map: "idx_registration_period_scopes_program_version")
@@ -647,33 +645,33 @@ model registration_period_scopes {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model registration_periods {
-  id                         BigInt                       @id @default(autoincrement()) @db.UnsignedBigInt
-  academic_term_id           BigInt                       @db.UnsignedBigInt
+  id                         BigInt                       @id @default(autoincrement()) @db.BigInt
+  academic_term_id           BigInt                       @db.BigInt
   period_code                String                       @unique(map: "uk_registration_periods_code") @db.VarChar(50)
   period_name                String                       @db.VarChar(255)
-  open_at                    DateTime                     @db.DateTime(6)
-  close_at                   DateTime                     @db.DateTime(6)
+  open_at                    DateTime                     @db.Timestamp(6)
+  close_at                   DateTime                     @db.Timestamp(6)
   status                     String                       @default("SCHEDULED") @db.VarChar(20)
-  created_by                 BigInt?                      @db.UnsignedBigInt
-  created_at                 DateTime                     @default(now()) @db.DateTime(6)
-  updated_at                 DateTime                     @default(now()) @db.DateTime(6)
+  created_by                 BigInt?                      @db.BigInt
+  created_at                 DateTime                     @default(now()) @db.Timestamp(6)
+  updated_at                 DateTime                     @default(now()) @db.Timestamp(6)
   course_offerings           course_offerings[]
   registration_period_rules  registration_period_rules?
   registration_period_scopes registration_period_scopes[]
-  users                      users?                       @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_registration_periods_created_by")
-  academic_terms             academic_terms               @relation(fields: [academic_term_id], references: [id], onUpdate: Restrict, map: "fk_registration_periods_term")
+  users                      users?                       @relation(fields: [created_by], references: [id], onUpdate: Restrict)
+  academic_terms             academic_terms               @relation(fields: [academic_term_id], references: [id], onUpdate: Restrict)
 
-  @@index([created_by], map: "fk_registration_periods_created_by")
+  @@index([created_by])
   @@index([status, open_at, close_at], map: "idx_registration_periods_status_time")
   @@index([academic_term_id], map: "idx_registration_periods_term")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model role_permissions {
-  role_id       BigInt      @db.UnsignedBigInt
-  permission_id BigInt      @db.UnsignedBigInt
-  permissions   permissions @relation(fields: [permission_id], references: [id], onUpdate: Restrict, map: "fk_role_permissions_permission")
-  roles         roles       @relation(fields: [role_id], references: [id], onUpdate: Restrict, map: "fk_role_permissions_role")
+  role_id       BigInt      @db.BigInt
+  permission_id BigInt      @db.BigInt
+  permissions   permissions @relation(fields: [permission_id], references: [id], onUpdate: Restrict)
+  roles         roles       @relation(fields: [role_id], references: [id], onUpdate: Restrict)
 
   @@id([role_id, permission_id])
   @@index([permission_id], map: "idx_role_permissions_permission")
@@ -681,79 +679,79 @@ model role_permissions {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model roles {
-  id               BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  id               BigInt             @id @default(autoincrement()) @db.BigInt
   role_code        String             @unique(map: "uk_roles_code") @db.VarChar(50)
   role_name        String             @db.VarChar(150)
   description      String?            @db.VarChar(500)
   status           String             @default("ACTIVE") @db.VarChar(20)
-  created_at       DateTime           @default(now()) @db.DateTime(6)
+  created_at       DateTime           @default(now()) @db.Timestamp(6)
   role_permissions role_permissions[]
   user_roles       user_roles[]
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model student_course_results {
-  id                 BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
-  student_id         BigInt            @db.UnsignedBigInt
-  course_id          BigInt            @db.UnsignedBigInt
-  course_version_id  BigInt            @db.UnsignedBigInt
-  course_offering_id BigInt?           @db.UnsignedBigInt
+  id                 BigInt            @id @default(autoincrement()) @db.BigInt
+  student_id         BigInt            @db.BigInt
+  course_id          BigInt            @db.BigInt
+  course_version_id  BigInt            @db.BigInt
+  course_offering_id BigInt?           @db.BigInt
   result_status      String            @default("PASSED") @db.VarChar(20)
   grade              String?           @db.VarChar(20)
-  passed_at          DateTime?         @db.DateTime(6)
-  recorded_by        BigInt?           @db.UnsignedBigInt
-  created_at         DateTime          @default(now()) @db.DateTime(6)
-  courses            courses           @relation(fields: [course_id], references: [id], onUpdate: Restrict, map: "fk_student_course_results_course")
-  course_versions    course_versions   @relation(fields: [course_version_id], references: [id], onUpdate: Restrict, map: "fk_student_course_results_course_version")
-  course_offerings   course_offerings? @relation(fields: [course_offering_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_student_course_results_offering")
-  users              users?            @relation(fields: [recorded_by], references: [id], onUpdate: Restrict, map: "fk_student_course_results_recorded_by")
-  students           students          @relation(fields: [student_id], references: [id], onUpdate: Restrict, map: "fk_student_course_results_student")
+  passed_at          DateTime?         @db.Timestamp(6)
+  recorded_by        BigInt?           @db.BigInt
+  created_at         DateTime          @default(now()) @db.Timestamp(6)
+  courses            courses           @relation(fields: [course_id], references: [id], onUpdate: Restrict)
+  course_versions    course_versions   @relation(fields: [course_version_id], references: [id], onUpdate: Restrict)
+  course_offerings   course_offerings? @relation(fields: [course_offering_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  users              users?            @relation(fields: [recorded_by], references: [id], onUpdate: Restrict)
+  students           students          @relation(fields: [student_id], references: [id], onUpdate: Restrict)
 
   @@unique([student_id, course_offering_id], map: "uk_student_course_results_offering")
-  @@index([course_id], map: "fk_student_course_results_course")
-  @@index([course_version_id], map: "fk_student_course_results_course_version")
-  @@index([course_offering_id], map: "fk_student_course_results_offering")
-  @@index([recorded_by], map: "fk_student_course_results_recorded_by")
+  @@index([course_id])
+  @@index([course_version_id])
+  @@index([course_offering_id])
+  @@index([recorded_by])
   @@index([student_id, course_id, result_status], map: "idx_student_course_results_course")
   @@index([student_id, course_version_id, result_status], map: "idx_student_course_results_student_course")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model student_program_assignments {
-  id                       BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
-  student_id               BigInt                 @db.UnsignedBigInt
-  program_version_track_id BigInt                 @db.UnsignedBigInt
+  id                       BigInt                 @id @default(autoincrement()) @db.BigInt
+  student_id               BigInt                 @db.BigInt
+  program_version_track_id BigInt                 @db.BigInt
   assignment_status        String                 @default("ACTIVE") @db.VarChar(20)
-  active_key               BigInt?                @unique(map: "uk_student_program_assignments_active") @db.UnsignedBigInt
-  assigned_at              DateTime               @default(now()) @db.DateTime(6)
-  ended_at                 DateTime?              @db.DateTime(6)
-  assigned_by              BigInt?                @db.UnsignedBigInt
+  active_key               BigInt?                @unique(map: "uk_student_program_assignments_active") @db.BigInt
+  assigned_at              DateTime               @default(now()) @db.Timestamp(6)
+  ended_at                 DateTime?              @db.Timestamp(6)
+  assigned_by              BigInt?                @db.BigInt
   reason                   String?                @db.VarChar(1000)
-  users                    users?                 @relation(fields: [assigned_by], references: [id], onUpdate: Restrict, map: "fk_student_program_assignments_assigned_by")
-  students                 students               @relation(fields: [student_id], references: [id], onUpdate: Restrict, map: "fk_student_program_assignments_student")
-  program_version_tracks   program_version_tracks @relation(fields: [program_version_track_id], references: [id], onUpdate: Restrict, map: "fk_student_program_assignments_track")
+  users                    users?                 @relation(fields: [assigned_by], references: [id], onUpdate: Restrict)
+  students                 students               @relation(fields: [student_id], references: [id], onUpdate: Restrict)
+  program_version_tracks   program_version_tracks @relation(fields: [program_version_track_id], references: [id], onUpdate: Restrict)
 
-  @@index([assigned_by], map: "fk_student_program_assignments_assigned_by")
+  @@index([assigned_by])
   @@index([student_id, assignment_status, assigned_at], map: "idx_student_program_assignments_student_status")
   @@index([program_version_track_id, assignment_status], map: "idx_student_program_assignments_track")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model students {
-  id                          BigInt                        @id @default(autoincrement()) @db.UnsignedBigInt
-  user_id                     BigInt?                       @unique(map: "uk_students_user") @db.UnsignedBigInt
-  organizational_unit_id      BigInt?                       @db.UnsignedBigInt
+  id                          BigInt                        @id @default(autoincrement()) @db.BigInt
+  user_id                     BigInt?                       @unique(map: "uk_students_user") @db.BigInt
+  organizational_unit_id      BigInt?                       @db.BigInt
   student_code                String                        @unique(map: "uk_students_code") @db.VarChar(50)
   full_name                   String                        @db.VarChar(255)
-  admission_year              Int                           @db.UnsignedSmallInt
+  admission_year              Int                           @db.SmallInt
   status                      String                        @default("ACTIVE") @db.VarChar(20)
-  created_at                  DateTime                      @default(now()) @db.DateTime(6)
-  updated_at                  DateTime                      @default(now()) @db.DateTime(6)
+  created_at                  DateTime                      @default(now()) @db.Timestamp(6)
+  updated_at                  DateTime                      @default(now()) @db.Timestamp(6)
   course_registrations        course_registrations[]
   student_course_results      student_course_results[]
   student_program_assignments student_program_assignments[]
-  organizational_units        organizational_units?         @relation(fields: [organizational_unit_id], references: [id], onUpdate: Restrict, map: "fk_students_org_unit")
-  users                       users?                        @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_students_user")
+  organizational_units        organizational_units?         @relation(fields: [organizational_unit_id], references: [id], onUpdate: Restrict)
+  users                       users?                        @relation(fields: [user_id], references: [id], onUpdate: Restrict)
 
   @@index([admission_year], map: "idx_students_admission_year")
   @@index([organizational_unit_id], map: "idx_students_org_unit")
@@ -762,46 +760,46 @@ model students {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model study_tracks {
-  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  id                     BigInt                   @id @default(autoincrement()) @db.BigInt
   track_code             String                   @unique(map: "uk_study_tracks_code") @db.VarChar(50)
   track_name             String                   @db.VarChar(150)
   description            String?                  @db.VarChar(500)
   status                 String                   @default("ACTIVE") @db.VarChar(20)
-  created_at             DateTime                 @default(now()) @db.DateTime(6)
+  created_at             DateTime                 @default(now()) @db.Timestamp(6)
   education_level_tracks education_level_tracks[]
   program_version_tracks program_version_tracks[]
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model system_settings {
-  id            BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  id            BigInt   @id @default(autoincrement()) @db.BigInt
   setting_key   String   @unique(map: "uk_system_settings_key") @db.VarChar(150)
   value_type    String   @db.VarChar(20)
   setting_value String   @db.Text
   description   String?  @db.VarChar(1000)
-  updated_by    BigInt?  @db.UnsignedBigInt
-  updated_at    DateTime @default(now()) @db.DateTime(6)
-  users         users?   @relation(fields: [updated_by], references: [id], onUpdate: Restrict, map: "fk_system_settings_updated_by")
+  updated_by    BigInt?  @db.BigInt
+  updated_at    DateTime @default(now()) @db.Timestamp(6)
+  users         users?   @relation(fields: [updated_by], references: [id], onUpdate: Restrict)
 
-  @@index([updated_by], map: "fk_system_settings_updated_by")
+  @@index([updated_by])
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model training_programs {
-  id                   BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
-  major_id             BigInt               @db.UnsignedBigInt
-  education_level_id   BigInt               @db.UnsignedBigInt
-  managing_unit_id     BigInt               @db.UnsignedBigInt
+  id                   BigInt               @id @default(autoincrement()) @db.BigInt
+  major_id             BigInt               @db.BigInt
+  education_level_id   BigInt               @db.BigInt
+  managing_unit_id     BigInt               @db.BigInt
   program_code         String               @unique(map: "uk_training_programs_code") @db.VarChar(50)
   program_name         String               @db.VarChar(255)
   description          String?              @db.Text
   status               String               @default("ACTIVE") @db.VarChar(20)
-  created_at           DateTime             @default(now()) @db.DateTime(6)
-  updated_at           DateTime             @default(now()) @db.DateTime(6)
+  created_at           DateTime             @default(now()) @db.Timestamp(6)
+  updated_at           DateTime             @default(now()) @db.Timestamp(6)
   program_versions     program_versions[]
-  education_levels     education_levels     @relation(fields: [education_level_id], references: [id], onUpdate: Restrict, map: "fk_training_programs_level")
-  majors               majors               @relation(fields: [major_id], references: [id], onUpdate: Restrict, map: "fk_training_programs_major")
-  organizational_units organizational_units @relation(fields: [managing_unit_id], references: [id], onUpdate: Restrict, map: "fk_training_programs_unit")
+  education_levels     education_levels     @relation(fields: [education_level_id], references: [id], onUpdate: Restrict)
+  majors               majors               @relation(fields: [major_id], references: [id], onUpdate: Restrict)
+  organizational_units organizational_units @relation(fields: [managing_unit_id], references: [id], onUpdate: Restrict)
   user_scopes          user_scopes[]
 
   @@index([education_level_id], map: "idx_training_programs_level")
@@ -811,33 +809,33 @@ model training_programs {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model user_roles {
-  user_id                             BigInt   @db.UnsignedBigInt
-  role_id                             BigInt   @db.UnsignedBigInt
-  assigned_by                         BigInt?  @db.UnsignedBigInt
-  assigned_at                         DateTime @default(now()) @db.DateTime(6)
-  users_user_roles_assigned_byTousers users?   @relation("user_roles_assigned_byTousers", fields: [assigned_by], references: [id], onUpdate: Restrict, map: "fk_user_roles_assigned_by")
-  roles                               roles    @relation(fields: [role_id], references: [id], onUpdate: Restrict, map: "fk_user_roles_role")
-  users_user_roles_user_idTousers     users    @relation("user_roles_user_idTousers", fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_user_roles_user")
+  user_id                             BigInt   @db.BigInt
+  role_id                             BigInt   @db.BigInt
+  assigned_by                         BigInt?  @db.BigInt
+  assigned_at                         DateTime @default(now()) @db.Timestamp(6)
+  users_user_roles_assigned_byTousers users?   @relation("user_roles_assigned_byTousers", fields: [assigned_by], references: [id], onUpdate: Restrict)
+  roles                               roles    @relation(fields: [role_id], references: [id], onUpdate: Restrict)
+  users_user_roles_user_idTousers     users    @relation("user_roles_user_idTousers", fields: [user_id], references: [id], onUpdate: Restrict)
 
   @@id([user_id, role_id])
-  @@index([assigned_by], map: "fk_user_roles_assigned_by")
+  @@index([assigned_by])
   @@index([role_id], map: "idx_user_roles_role")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model user_scopes {
-  id                     BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
-  user_id                BigInt                @db.UnsignedBigInt
+  id                     BigInt                @id @default(autoincrement()) @db.BigInt
+  user_id                BigInt                @db.BigInt
   scope_type             String                @db.VarChar(30)
-  organizational_unit_id BigInt?               @db.UnsignedBigInt
-  major_id               BigInt?               @db.UnsignedBigInt
-  program_id             BigInt?               @db.UnsignedBigInt
-  target_id              BigInt?               @db.UnsignedBigInt
-  created_at             DateTime              @default(now()) @db.DateTime(6)
-  majors                 majors?               @relation(fields: [major_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_user_scopes_major")
-  organizational_units   organizational_units? @relation(fields: [organizational_unit_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_user_scopes_org_unit")
-  training_programs      training_programs?    @relation(fields: [program_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_user_scopes_program")
-  users                  users                 @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_user_scopes_user")
+  organizational_unit_id BigInt?               @db.BigInt
+  major_id               BigInt?               @db.BigInt
+  program_id             BigInt?               @db.BigInt
+  target_id              BigInt?               @db.BigInt
+  created_at             DateTime              @default(now()) @db.Timestamp(6)
+  majors                 majors?               @relation(fields: [major_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  organizational_units   organizational_units? @relation(fields: [organizational_unit_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  training_programs      training_programs?    @relation(fields: [program_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  users                  users                 @relation(fields: [user_id], references: [id], onUpdate: Restrict)
 
   @@unique([user_id, scope_type, target_id], map: "uk_user_scopes_target")
   @@index([major_id], map: "idx_user_scopes_major")
@@ -847,21 +845,21 @@ model user_scopes {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model users {
-  id                                                      BigInt                        @id @default(autoincrement()) @db.UnsignedBigInt
-  organizational_unit_id                                  BigInt?                       @db.UnsignedBigInt
+  id                                                      BigInt                        @id @default(autoincrement()) @db.BigInt
+  organizational_unit_id                                  BigInt?                       @db.BigInt
   username                                                String                        @unique(map: "uk_users_username") @db.VarChar(100)
   email                                                   String?                       @unique(map: "uk_users_email") @db.VarChar(255)
   password_hash                                           String                        @db.VarChar(255)
   full_name                                               String                        @db.VarChar(255)
   account_status                                          String                        @default("ACTIVE") @db.VarChar(30)
-  failed_login_count                                      Int                           @default(0) @db.UnsignedInt
-  locked_until                                            DateTime?                     @db.DateTime(6)
-  last_login_at                                           DateTime?                     @db.DateTime(6)
+  failed_login_count                                      Int                           @default(0) @db.Integer
+  locked_until                                            DateTime?                     @db.Timestamp(6)
+  last_login_at                                           DateTime?                     @db.Timestamp(6)
   must_change_password                                    Boolean                       @default(false)
-  password_changed_at                                     DateTime?                     @db.DateTime(6)
-  created_at                                              DateTime                      @default(now()) @db.DateTime(6)
-  updated_at                                              DateTime                      @default(now()) @db.DateTime(6)
-  deleted_at                                              DateTime?                     @db.DateTime(6)
+  password_changed_at                                     DateTime?                     @db.Timestamp(6)
+  created_at                                              DateTime                      @default(now()) @db.Timestamp(6)
+  updated_at                                              DateTime                      @default(now()) @db.Timestamp(6)
+  deleted_at                                              DateTime?                     @db.Timestamp(6)
   api_clients                                             api_clients[]
   approval_actions                                        approval_actions[]
   approval_requests_approval_requests_requested_byTousers approval_requests[]           @relation("approval_requests_requested_byTousers")
@@ -884,7 +882,7 @@ model users {
   user_roles_user_roles_assigned_byTousers                user_roles[]                  @relation("user_roles_assigned_byTousers")
   user_roles_user_roles_user_idTousers                    user_roles[]                  @relation("user_roles_user_idTousers")
   user_scopes                                             user_scopes[]
-  organizational_units                                    organizational_units?         @relation(fields: [organizational_unit_id], references: [id], onUpdate: Restrict, map: "fk_users_org_unit")
+  organizational_units                                    organizational_units?         @relation(fields: [organizational_unit_id], references: [id], onUpdate: Restrict)
 
   @@index([organizational_unit_id], map: "idx_users_org_unit")
   @@index([account_status], map: "idx_users_status")
