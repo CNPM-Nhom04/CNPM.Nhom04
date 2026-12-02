@@ -11,6 +11,9 @@
   "secrets": {
     "DATABASE_URL": {
       "description": "Supabase PostgreSQL session-pooler connection string; get it from the Supabase Connect dialog."
+    },
+    "DATABASE_SSL_CA": {
+      "description": "Optional Supabase database root CA certificate in PEM format for full TLS certificate verification."
     }
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",
