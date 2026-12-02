@@ -114,7 +114,7 @@ function convertRoutine(statement) {
     if (!/;\s*$/.test(body)) body += ";";
     const returnRecord = event.toUpperCase() === "DELETE" ? "OLD" : "NEW";
     const declarationClause = declarations.length ? `DECLARE ${declarations.join(" ")} ` : "";
-    return `CREATE OR REPLACE FUNCTION ${name}_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ ${declarationClause}BEGIN\n${body}\nRETURN ${returnRecord};\nEND; $trigger$;\nCREATE TRIGGER ${name} ${timing} ${event} ON ${table} FOR EACH ROW EXECUTE FUNCTION ${name}_pg();`;
+    return `CREATE OR REPLACE FUNCTION ${name}_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ ${declarationClause}BEGIN\n${body}\nRETURN ${returnRecord};\nEND; $trigger$;\nDROP TRIGGER IF EXISTS ${name} ON public.${table};\nCREATE TRIGGER ${name} ${timing} ${event} ON public.${table} FOR EACH ROW EXECUTE FUNCTION ${name}_pg();`;
   }
 
   const fn = clean.match(
@@ -139,9 +139,21 @@ function convertRoutine(statement) {
 const source = fs.readFileSync(sourcePath, "utf8");
 const dumpStatements = statements(source);
 const routines = dumpStatements.map(convertRoutine).filter(Boolean);
-const tables = dumpStatements
-  .map((statement) => stripVersionComments(statement).match(/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?/i)?.[1])
+const tableDefinitions = dumpStatements
+  .map((statement) => {
+    const match = stripVersionComments(statement).match(
+      /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?\s*\(([\s\S]*)\)\s*ENGINE\s*=/i,
+    );
+    if (!match) return null;
+    const [, name, body] = match;
+    const columns = splitTopLevel(body, ",")
+      .map((definition) => definition.match(/^\s*`([^`]+)`\s+([\s\S]*)$/))
+      .filter(Boolean)
+      .map((column) => ({ name: column[1], definition: column[2] }));
+    return { name, columns };
+  })
   .filter(Boolean);
+const tables = tableDefinitions.map(({ name }) => name);
 const views = [];
 for (const statement of dumpStatements) {
   const clean = stripVersionComments(statement).replaceAll("`", "").trim();
@@ -199,12 +211,39 @@ BEGIN
   RETURN output;
 END; $format$;`;
 
+const timestampDefaults = tableDefinitions.flatMap(({ name, columns }) =>
+  columns
+    .filter((column) => /\bDEFAULT\s+CURRENT_TIMESTAMP(?:\s*\(\s*\d*\s*\))?/i.test(column.definition))
+    .map((column) => `ALTER TABLE public.${name} ALTER COLUMN "${column.name}" SET DEFAULT CURRENT_TIMESTAMP;`),
+);
+const autoUpdateTriggers = tableDefinitions.flatMap(({ name, columns }) => {
+  const updatedColumns = columns.filter((column) => /\bON\s+UPDATE\s+CURRENT_TIMESTAMP(?:\s*\(\s*\d*\s*\))?/i.test(column.definition));
+  if (!updatedColumns.length) return [];
+  const trigger = `trg_${name}_mysql_auto_update`;
+  const functionName = `${trigger}_fn`;
+  const excludedColumns = updatedColumns.map((column) => `'${column.name}'`).join(", ");
+  const assignments = updatedColumns.map((column) => `NEW."${column.name}" := CURRENT_TIMESTAMP;`).join("\n  ");
+  return [
+    `CREATE OR REPLACE FUNCTION ${functionName}() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY[${excludedColumns}]) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY[${excludedColumns}]) THEN
+    ${assignments}
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS ${trigger} ON public.${name};
+CREATE TRIGGER ${trigger} BEFORE UPDATE ON public.${name} FOR EACH ROW EXECUTE FUNCTION ${functionName}();`,
+  ];
+});
+
 const sql = [
   "-- Generated from the reviewed MySQL routines and views in ctdt.sql.",
   "-- Re-run scripts/database/convert-mysql-objects.cjs after changing that dump.",
   formatFunction,
   ...routines,
+  ...autoUpdateTriggers,
   ...orderedViews.map((view) => `CREATE OR REPLACE VIEW ${view.name} WITH (security_invoker = true) AS ${view.sql};`),
+  ...timestampDefaults,
   "-- Supabase Data API roles must not read application tables directly.",
   ...tables.map((table) => `ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`),
 ].join("\n\n");
