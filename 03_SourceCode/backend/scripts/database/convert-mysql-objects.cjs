@@ -4,6 +4,7 @@ const { statements } = require("./sql-statements.cjs");
 
 const sourcePath = path.resolve(__dirname, "../../src/core/database/ctdt.sql");
 const outputPath = path.resolve(__dirname, "../../../../supabase/migrations/20261202000000_mysql_objects.sql");
+const castOutputPath = path.resolve(__dirname, "mysql-pgloader-casts.load");
 
 function stripVersionComments(sql) {
   return sql.replace(/\/\*!\d*\s*([\s\S]*?)\*\//g, "$1");
@@ -216,6 +217,46 @@ const timestampDefaults = tableDefinitions.flatMap(({ name, columns }) =>
     .filter((column) => /\bDEFAULT\s+CURRENT_TIMESTAMP(?:\s*\(\s*\d*\s*\))?/i.test(column.definition))
     .map((column) => `ALTER TABLE public.${name} ALTER COLUMN "${column.name}" SET DEFAULT CURRENT_TIMESTAMP;`),
 );
+const tableByName = new Map(tableDefinitions.map((table) => [table.name.toLowerCase(), table]));
+const bigintForeignKeyColumns = new Set();
+for (const { name: table, columns, definitions } of tableDefinitions) {
+  for (const definition of definitions) {
+    const foreign = definition.trim().match(/^CONSTRAINT\s+`?([A-Za-z0-9_]+)`?\s+FOREIGN\s+KEY\s*\(([^)]+)\)\s+REFERENCES\s+`?([A-Za-z0-9_]+)`?\s*\(([^)]+)\)/i);
+    if (!foreign) continue;
+    const sourceColumns = splitTopLevel(foreign[2], ",").map((part) => part.match(/`?([A-Za-z0-9_]+)`?/)?.[1]);
+    const targetColumns = splitTopLevel(foreign[4], ",").map((part) => part.match(/`?([A-Za-z0-9_]+)`?/)?.[1]);
+    const targetTable = tableByName.get(foreign[3].toLowerCase());
+    for (let index = 0; index < sourceColumns.length; index++) {
+      const sourceColumn = columns.find((column) => column.name.toLowerCase() === sourceColumns[index]?.toLowerCase());
+      const targetColumn = targetTable?.columns.find((column) => column.name.toLowerCase() === targetColumns[index]?.toLowerCase());
+      if (
+        sourceColumn && targetColumn &&
+        /\bbigint(?:\(\d+\))?\s+unsigned\b/i.test(sourceColumn.definition) &&
+        /\bbigint(?:\(\d+\))?\s+unsigned\b/i.test(targetColumn.definition) &&
+        /\bAUTO_INCREMENT\b/i.test(targetColumn.definition)
+      ) {
+        bigintForeignKeyColumns.add(`${table}.${sourceColumn.name}`);
+      }
+    }
+  }
+}
+const pgloaderCasts = [
+  "type bigint with extra auto_increment to bigserial drop typemod",
+  ...[...bigintForeignKeyColumns].sort().map((column) => `column ${column} to bigint drop typemod`),
+].join(",\n     ");
+fs.writeFileSync(castOutputPath, pgloaderCasts + "\n");
+const bigintForeignKeyTypeChanges = [...bigintForeignKeyColumns].sort().map((column) => {
+  const [table, name] = column.split(".");
+  return `DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = '${table}' AND column_name = '${name}' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.${table} ALTER COLUMN "${name}" TYPE bigint USING "${name}"::bigint;
+  END IF;
+END; $type_change$;`;
+});
 const autoUpdateTriggers = tableDefinitions.flatMap(({ name, columns }) => {
   const updatedColumns = columns.filter((column) => /\bON\s+UPDATE\s+CURRENT_TIMESTAMP(?:\s*\(\s*\d*\s*\))?/i.test(column.definition));
   if (!updatedColumns.length) return [];
@@ -307,6 +348,8 @@ const sql = [
   "-- Re-run scripts/database/convert-mysql-objects.cjs after changing that dump.",
   formatFunction,
   ...routines,
+  ...[...orderedViews].reverse().map((view) => `DROP VIEW IF EXISTS ${view.name};`),
+  ...bigintForeignKeyTypeChanges,
   ...autoUpdateTriggers,
   ...orderedViews.map((view) => `CREATE OR REPLACE VIEW ${view.name} WITH (security_invoker = true) AS ${view.sql};`),
   ...timestampDefaults,

@@ -6,6 +6,7 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
   exit 1
 fi
 repo_root="$(git rev-parse --show-toplevel)"
+cast_rules_file="$repo_root/03_SourceCode/backend/scripts/database/mysql-pgloader-casts.load"
 if ! command -v pgloader >/dev/null 2>&1; then
   echo "pgloader is required. Install it with: sudo apt-get update && sudo apt-get install -y pgloader" >&2
   exit 1
@@ -14,9 +15,14 @@ if ! command -v psql >/dev/null 2>&1; then
   echo "psql is required. Install it with: sudo apt-get update && sudo apt-get install -y postgresql-client" >&2
   exit 1
 fi
+if [[ ! -s "$cast_rules_file" ]]; then
+  echo "Missing pgloader cast rules. Regenerate them with: node scripts/database/convert-mysql-objects.cjs" >&2
+  exit 1
+fi
 
 load_file="$(mktemp "${TMPDIR:-/tmp}/ctdt-pgloader.XXXXXX.load")"
 loader_log="$(mktemp "${TMPDIR:-/tmp}/ctdt-pgloader.XXXXXX.log")"
+cast_rules="$(cat "$cast_rules_file")"
 umask 077
 trap 'rm -f "$load_file" "$loader_log"' EXIT
 
@@ -28,7 +34,8 @@ LOAD DATABASE
  WITH include no drop, create tables, reset sequences,
       downcase identifiers, uniquify index names
  CAST type datetime to timestamptz drop default,
-      type timestamp to timestamptz drop default
+      type timestamp to timestamptz drop default,
+      $cast_rules
  ALTER SCHEMA '${SOURCE_DB_DATABASE:-ctdt_management}' RENAME TO 'public'
 ;
 EOF
