@@ -6,7 +6,6 @@
   "scripts": {
     "build": "nest build",
     "check:smtp": "node scripts/check-smtp.cjs",
-    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/core/database/data-source.ts",
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -61,8 +60,8 @@
     "test:program-course-forms-browser": "node test/program-course-forms.browser.cjs",
     "test:public-catalog-integration": "node test/public-catalog.integration.cjs",
     "test:public-catalog-browser": "node test/public-catalog.browser.cjs",
-    "db:bootstrap": "node scripts/database/bootstrap.cjs",
-    "migration:run:prod": "typeorm migration:run -d dist/core/database/data-source.js",
+    "db:bootstrap:sample-source": "node scripts/database/bootstrap.cjs",
+    "db:import:supabase-sample": "bash scripts/database/load-sample-to-supabase.sh",
     "test:qa-integration": "node test/qa-regression.integration.cjs"
   },
   "dependencies": {
@@ -78,10 +77,10 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "exceljs": "^4.4.0",
-    "mysql2": "^3.24.6",
     "nodemailer": "^10.2.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.20"
@@ -103,6 +102,7 @@
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
     "jest": "^29.5.0",
+    "mysql2": "^3.26.0",
     "prettier": "^3.0.0",
     "source-map-support": "^0.5.21",
     "supertest": "^6.3.3",

@@ -1,0 +1,39 @@
+services:
+  workspace:
+    image: mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/CNPM.Nhom04:cached
+    working_dir: /workspaces/CNPM.Nhom04
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SOURCE_DB_HOST: db
+      SOURCE_DB_PORT: "3306"
+      SOURCE_DB_USERNAME: ctdt_dev
+      SOURCE_DB_PASSWORD: codespaces_dev_only
+      SOURCE_DB_DATABASE: ctdt_management
+      JWT_SECRET: codespaces_local_only_replace_for_deployment
+      PORT: "3002"
+      FRONTEND_URL: http://localhost:3000
+      BACKEND_API_URL: http://127.0.0.1:3002
+      NEXT_TELEMETRY_DISABLED: "1"
+
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: ctdt_management
+      MARIADB_USER: ctdt_dev
+      MARIADB_PASSWORD: codespaces_dev_only
+      MARIADB_ROOT_PASSWORD: codespaces_root_dev_only
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  database:
