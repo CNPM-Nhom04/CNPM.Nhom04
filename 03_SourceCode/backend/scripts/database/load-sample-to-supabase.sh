@@ -16,8 +16,9 @@ if ! command -v psql >/dev/null 2>&1; then
 fi
 
 load_file="$(mktemp "${TMPDIR:-/tmp}/ctdt-pgloader.XXXXXX.load")"
+loader_log="$(mktemp "${TMPDIR:-/tmp}/ctdt-pgloader.XXXXXX.log")"
 umask 077
-trap 'rm -f "$load_file"' EXIT
+trap 'rm -f "$load_file" "$loader_log"' EXIT
 
 cat > "$load_file" <<EOF
 LOAD DATABASE
@@ -26,8 +27,19 @@ LOAD DATABASE
 
  WITH include no drop, create tables, create indexes, reset sequences,
       foreign keys, downcase identifiers, uniquify index names
+ CAST type datetime to timestamptz drop default,
+      type timestamp to timestamptz drop default
+ ALTER SCHEMA '${SOURCE_DB_DATABASE:-ctdt_management}' RENAME TO 'public'
 ;
 EOF
 
-pgloader "$load_file"
+if ! pgloader "$load_file" >"$loader_log" 2>&1; then
+  cat "$loader_log"
+  exit 1
+fi
+cat "$loader_log"
+if grep -Eq '(^|[[:space:]])(FATAL|KABOOM!)|ERROR Database error' "$loader_log"; then
+  echo "pgloader reported migration errors; stopping before installing PostgreSQL objects." >&2
+  exit 1
+fi
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$repo_root/supabase/migrations/20261202000000_mysql_objects.sql"

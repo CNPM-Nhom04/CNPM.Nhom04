@@ -50,19 +50,22 @@ CREATE OR REPLACE FUNCTION trg_approval_actions_bi_pg() RETURNS trigger LANGUAGE
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_approval_actions_bi BEFORE INSERT ON approval_actions FOR EACH ROW EXECUTE FUNCTION trg_approval_actions_bi_pg();
+DROP TRIGGER IF EXISTS trg_approval_actions_bi ON public.approval_actions;
+CREATE TRIGGER trg_approval_actions_bi BEFORE INSERT ON public.approval_actions FOR EACH ROW EXECUTE FUNCTION trg_approval_actions_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_approval_actions_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: approval_actions is append-only';
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_approval_actions_bu BEFORE UPDATE ON approval_actions FOR EACH ROW EXECUTE FUNCTION trg_approval_actions_bu_pg();
+DROP TRIGGER IF EXISTS trg_approval_actions_bu ON public.approval_actions;
+CREATE TRIGGER trg_approval_actions_bu BEFORE UPDATE ON public.approval_actions FOR EACH ROW EXECUTE FUNCTION trg_approval_actions_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_approval_actions_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: approval_actions is append-only';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_approval_actions_bd BEFORE DELETE ON approval_actions FOR EACH ROW EXECUTE FUNCTION trg_approval_actions_bd_pg();
+DROP TRIGGER IF EXISTS trg_approval_actions_bd ON public.approval_actions;
+CREATE TRIGGER trg_approval_actions_bd BEFORE DELETE ON public.approval_actions FOR EACH ROW EXECUTE FUNCTION trg_approval_actions_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_approval_requests_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NEW.current_status <> 'PENDING' THEN
@@ -70,7 +73,8 @@ IF NEW.current_status <> 'PENDING' THEN
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_approval_requests_bi BEFORE INSERT ON approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_requests_bi_pg();
+DROP TRIGGER IF EXISTS trg_approval_requests_bi ON public.approval_requests;
+CREATE TRIGGER trg_approval_requests_bi BEFORE INSERT ON public.approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_requests_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_approval_requests_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NEW.current_status <> OLD.current_status THEN
@@ -80,7 +84,8 @@ IF NEW.current_status <> OLD.current_status THEN
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_approval_requests_bu BEFORE UPDATE ON approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_requests_bu_pg();
+DROP TRIGGER IF EXISTS trg_approval_requests_bu ON public.approval_requests;
+CREATE TRIGGER trg_approval_requests_bu BEFORE UPDATE ON public.approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_requests_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_approval_request_history_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT(NEW.program_version_id IS NOT DISTINCT FROM OLD.program_version_id) OR NOT(NEW.request_no IS NOT DISTINCT FROM OLD.request_no)
@@ -93,25 +98,29 @@ IF NOT(NEW.program_version_id IS NOT DISTINCT FROM OLD.program_version_id) OR NO
      THEN RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: completed request is immutable'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_approval_request_history_bu BEFORE UPDATE ON approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_request_history_bu_pg();
+DROP TRIGGER IF EXISTS trg_approval_request_history_bu ON public.approval_requests;
+CREATE TRIGGER trg_approval_request_history_bu BEFORE UPDATE ON public.approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_request_history_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_approval_request_history_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: approval requests retain business history';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_approval_request_history_bd BEFORE DELETE ON approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_request_history_bd_pg();
+DROP TRIGGER IF EXISTS trg_approval_request_history_bd ON public.approval_requests;
+CREATE TRIGGER trg_approval_request_history_bd BEFORE DELETE ON public.approval_requests FOR EACH ROW EXECUTE FUNCTION trg_approval_request_history_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_audit_logs_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: audit_logs is append-only';
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_audit_logs_bu BEFORE UPDATE ON audit_logs FOR EACH ROW EXECUTE FUNCTION trg_audit_logs_bu_pg();
+DROP TRIGGER IF EXISTS trg_audit_logs_bu ON public.audit_logs;
+CREATE TRIGGER trg_audit_logs_bu BEFORE UPDATE ON public.audit_logs FOR EACH ROW EXECUTE FUNCTION trg_audit_logs_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_audit_logs_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: audit_logs is append-only';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_audit_logs_bd BEFORE DELETE ON audit_logs FOR EACH ROW EXECUTE FUNCTION trg_audit_logs_bd_pg();
+DROP TRIGGER IF EXISTS trg_audit_logs_bd ON public.audit_logs;
+CREATE TRIGGER trg_audit_logs_bd BEFORE DELETE ON public.audit_logs FOR EACH ROW EXECUTE FUNCTION trg_audit_logs_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_course_versions_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT (NEW.course_id IS NOT DISTINCT FROM OLD.course_id AND NEW.version_no IS NOT DISTINCT FROM OLD.version_no AND NEW.course_name IS NOT DISTINCT FROM OLD.course_name AND NEW.english_name IS NOT DISTINCT FROM OLD.english_name AND NEW.credits IS NOT DISTINCT FROM OLD.credits AND NEW.theory_hours IS NOT DISTINCT FROM OLD.theory_hours AND NEW.practice_hours IS NOT DISTINCT FROM OLD.practice_hours AND NEW.description IS NOT DISTINCT FROM OLD.description) THEN
@@ -121,7 +130,8 @@ IF NOT (NEW.course_id IS NOT DISTINCT FROM OLD.course_id AND NEW.version_no IS N
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_course_versions_bu BEFORE UPDATE ON course_versions FOR EACH ROW EXECUTE FUNCTION trg_course_versions_bu_pg();
+DROP TRIGGER IF EXISTS trg_course_versions_bu ON public.course_versions;
+CREATE TRIGGER trg_course_versions_bu BEFORE UPDATE ON public.course_versions FOR EACH ROW EXECUTE FUNCTION trg_course_versions_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_course_plos_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_pv1 BIGINT ; v_pv2 BIGINT ; BEGIN
 
@@ -136,7 +146,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_course_plos_bi_pg() RETURNS trigger LA
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_course_plos_bi BEFORE INSERT ON curriculum_course_plos FOR EACH ROW EXECUTE FUNCTION trg_curriculum_course_plos_bi_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_course_plos_bi ON public.curriculum_course_plos;
+CREATE TRIGGER trg_curriculum_course_plos_bi BEFORE INSERT ON public.curriculum_course_plos FOR EACH ROW EXECUTE FUNCTION trg_curriculum_course_plos_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_course_plos_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_pv1 BIGINT ; v_pv2 BIGINT ; BEGIN
 
@@ -151,7 +162,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_course_plos_bu_pg() RETURNS trigger LA
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_course_plos_bu BEFORE UPDATE ON curriculum_course_plos FOR EACH ROW EXECUTE FUNCTION trg_curriculum_course_plos_bu_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_course_plos_bu ON public.curriculum_course_plos;
+CREATE TRIGGER trg_curriculum_course_plos_bu BEFORE UPDATE ON public.curriculum_course_plos FOR EACH ROW EXECUTE FUNCTION trg_curriculum_course_plos_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_course_plos_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_pv1 BIGINT ; BEGIN
 
@@ -161,7 +173,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_course_plos_bd_pg() RETURNS trigger LA
   END IF;
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_course_plos_bd BEFORE DELETE ON curriculum_course_plos FOR EACH ROW EXECUTE FUNCTION trg_curriculum_course_plos_bd_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_course_plos_bd ON public.curriculum_course_plos;
+CREATE TRIGGER trg_curriculum_course_plos_bd BEFORE DELETE ON public.curriculum_course_plos FOR EACH ROW EXECUTE FUNCTION trg_curriculum_course_plos_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_courses_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_gtrack BIGINT ; v_course BIGINT ; BEGIN
 
@@ -176,7 +189,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_courses_bi_pg() RETURNS trigger LANGUA
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_courses_bi BEFORE INSERT ON curriculum_courses FOR EACH ROW EXECUTE FUNCTION trg_curriculum_courses_bi_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_courses_bi ON public.curriculum_courses;
+CREATE TRIGGER trg_curriculum_courses_bi BEFORE INSERT ON public.curriculum_courses FOR EACH ROW EXECUTE FUNCTION trg_curriculum_courses_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_courses_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_gtrack BIGINT ; v_course BIGINT ; BEGIN
 
@@ -191,7 +205,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_courses_bu_pg() RETURNS trigger LANGUA
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_courses_bu BEFORE UPDATE ON curriculum_courses FOR EACH ROW EXECUTE FUNCTION trg_curriculum_courses_bu_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_courses_bu ON public.curriculum_courses;
+CREATE TRIGGER trg_curriculum_courses_bu BEFORE UPDATE ON public.curriculum_courses FOR EACH ROW EXECUTE FUNCTION trg_curriculum_courses_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_courses_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_track_editable(OLD.program_version_track_id) = 0 THEN
@@ -199,7 +214,8 @@ IF fn_track_editable(OLD.program_version_track_id) = 0 THEN
   END IF;
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_courses_bd BEFORE DELETE ON curriculum_courses FOR EACH ROW EXECUTE FUNCTION trg_curriculum_courses_bd_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_courses_bd ON public.curriculum_courses;
+CREATE TRIGGER trg_curriculum_courses_bd BEFORE DELETE ON public.curriculum_courses FOR EACH ROW EXECUTE FUNCTION trg_curriculum_courses_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_groups_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_ptrack BIGINT ; BEGIN
 
@@ -214,7 +230,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_groups_bi_pg() RETURNS trigger LANGUAG
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_groups_bi BEFORE INSERT ON curriculum_groups FOR EACH ROW EXECUTE FUNCTION trg_curriculum_groups_bi_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_groups_bi ON public.curriculum_groups;
+CREATE TRIGGER trg_curriculum_groups_bi BEFORE INSERT ON public.curriculum_groups FOR EACH ROW EXECUTE FUNCTION trg_curriculum_groups_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_groups_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_ptrack BIGINT ; BEGIN
 
@@ -229,7 +246,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_groups_bu_pg() RETURNS trigger LANGUAG
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_groups_bu BEFORE UPDATE ON curriculum_groups FOR EACH ROW EXECUTE FUNCTION trg_curriculum_groups_bu_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_groups_bu ON public.curriculum_groups;
+CREATE TRIGGER trg_curriculum_groups_bu BEFORE UPDATE ON public.curriculum_groups FOR EACH ROW EXECUTE FUNCTION trg_curriculum_groups_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_groups_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_track_editable(OLD.program_version_track_id) = 0 THEN
@@ -237,7 +255,8 @@ IF fn_track_editable(OLD.program_version_track_id) = 0 THEN
   END IF;
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_groups_bd BEFORE DELETE ON curriculum_groups FOR EACH ROW EXECUTE FUNCTION trg_curriculum_groups_bd_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_groups_bd ON public.curriculum_groups;
+CREATE TRIGGER trg_curriculum_groups_bd BEFORE DELETE ON public.curriculum_groups FOR EACH ROW EXECUTE FUNCTION trg_curriculum_groups_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_prerequisites_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_t1 BIGINT ; v_t2 BIGINT ; BEGIN
 
@@ -252,7 +271,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_prerequisites_bi_pg() RETURNS trigger 
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_prerequisites_bi BEFORE INSERT ON curriculum_prerequisites FOR EACH ROW EXECUTE FUNCTION trg_curriculum_prerequisites_bi_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_prerequisites_bi ON public.curriculum_prerequisites;
+CREATE TRIGGER trg_curriculum_prerequisites_bi BEFORE INSERT ON public.curriculum_prerequisites FOR EACH ROW EXECUTE FUNCTION trg_curriculum_prerequisites_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_prerequisites_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_t1 BIGINT ; v_t2 BIGINT ; BEGIN
 
@@ -267,7 +287,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_prerequisites_bu_pg() RETURNS trigger 
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_prerequisites_bu BEFORE UPDATE ON curriculum_prerequisites FOR EACH ROW EXECUTE FUNCTION trg_curriculum_prerequisites_bu_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_prerequisites_bu ON public.curriculum_prerequisites;
+CREATE TRIGGER trg_curriculum_prerequisites_bu BEFORE UPDATE ON public.curriculum_prerequisites FOR EACH ROW EXECUTE FUNCTION trg_curriculum_prerequisites_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_curriculum_prerequisites_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_t1 BIGINT ; BEGIN
 
@@ -277,7 +298,8 @@ CREATE OR REPLACE FUNCTION trg_curriculum_prerequisites_bd_pg() RETURNS trigger 
   END IF;
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_curriculum_prerequisites_bd BEFORE DELETE ON curriculum_prerequisites FOR EACH ROW EXECUTE FUNCTION trg_curriculum_prerequisites_bd_pg();
+DROP TRIGGER IF EXISTS trg_curriculum_prerequisites_bd ON public.curriculum_prerequisites;
+CREATE TRIGGER trg_curriculum_prerequisites_bd BEFORE DELETE ON public.curriculum_prerequisites FOR EACH ROW EXECUTE FUNCTION trg_curriculum_prerequisites_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_grade_detail_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT EXISTS(SELECT 1 FROM student_course_results r JOIN course_registrations cr ON cr.id=NEW.registration_id
@@ -287,58 +309,67 @@ IF NOT EXISTS(SELECT 1 FROM student_course_results r JOIN course_registrations c
     THEN RAISE EXCEPTION '%', 'Grade detail must match exact registration, offering, version and policy'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_grade_detail_bi BEFORE INSERT ON grade_details FOR EACH ROW EXECUTE FUNCTION trg_grade_detail_bi_pg();
+DROP TRIGGER IF EXISTS trg_grade_detail_bi ON public.grade_details;
+CREATE TRIGGER trg_grade_detail_bi BEFORE INSERT ON public.grade_details FOR EACH ROW EXECUTE FUNCTION trg_grade_detail_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_grade_detail_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT(NEW.result_id IS NOT DISTINCT FROM OLD.result_id) OR NOT(NEW.registration_id IS NOT DISTINCT FROM OLD.registration_id) OR NOT(NEW.policy_id IS NOT DISTINCT FROM OLD.policy_id)
     THEN RAISE EXCEPTION '%', 'Grade detail identity is immutable'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_grade_detail_bu BEFORE UPDATE ON grade_details FOR EACH ROW EXECUTE FUNCTION trg_grade_detail_bu_pg();
+DROP TRIGGER IF EXISTS trg_grade_detail_bu ON public.grade_details;
+CREATE TRIGGER trg_grade_detail_bu BEFORE UPDATE ON public.grade_details FOR EACH ROW EXECUTE FUNCTION trg_grade_detail_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_grade_detail_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'Grade detail history cannot be deleted';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_grade_detail_bd BEFORE DELETE ON grade_details FOR EACH ROW EXECUTE FUNCTION trg_grade_detail_bd_pg();
+DROP TRIGGER IF EXISTS trg_grade_detail_bd ON public.grade_details;
+CREATE TRIGGER trg_grade_detail_bd BEFORE DELETE ON public.grade_details FOR EACH ROW EXECUTE FUNCTION trg_grade_detail_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_grade_policy_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT(OLD.course_offering_id IS NOT DISTINCT FROM NEW.course_offering_id) OR EXISTS(SELECT 1 FROM grade_details d WHERE d.policy_id=OLD.id)
     THEN RAISE EXCEPTION '%', 'Grading policy is frozen once grade entries exist'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_grade_policy_bu BEFORE UPDATE ON grade_policies FOR EACH ROW EXECUTE FUNCTION trg_grade_policy_bu_pg();
+DROP TRIGGER IF EXISTS trg_grade_policy_bu ON public.grade_policies;
+CREATE TRIGGER trg_grade_policy_bu BEFORE UPDATE ON public.grade_policies FOR EACH ROW EXECUTE FUNCTION trg_grade_policy_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_grade_history_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'Grade revisions are immutable';
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_grade_history_bu BEFORE UPDATE ON grade_revisions FOR EACH ROW EXECUTE FUNCTION trg_grade_history_bu_pg();
+DROP TRIGGER IF EXISTS trg_grade_history_bu ON public.grade_revisions;
+CREATE TRIGGER trg_grade_history_bu BEFORE UPDATE ON public.grade_revisions FOR EACH ROW EXECUTE FUNCTION trg_grade_history_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_grade_history_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'Grade revisions cannot be deleted';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_grade_history_bd BEFORE DELETE ON grade_revisions FOR EACH ROW EXECUTE FUNCTION trg_grade_history_bd_pg();
+DROP TRIGGER IF EXISTS trg_grade_history_bd ON public.grade_revisions;
+CREATE TRIGGER trg_grade_history_bd BEFORE DELETE ON public.grade_revisions FOR EACH ROW EXECUTE FUNCTION trg_grade_history_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_grad_event_identity_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NEW.assignment_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM student_program_assignments a WHERE a.id=NEW.assignment_id AND a.program_version_track_id=NEW.track_id)
     THEN RAISE EXCEPTION '%', 'E_GRAD_ASSIGNMENT: track mismatch'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_grad_event_identity BEFORE INSERT ON graduation_events FOR EACH ROW EXECUTE FUNCTION trg_grad_event_identity_pg();
+DROP TRIGGER IF EXISTS trg_grad_event_identity ON public.graduation_events;
+CREATE TRIGGER trg_grad_event_identity BEFORE INSERT ON public.graduation_events FOR EACH ROW EXECUTE FUNCTION trg_grad_event_identity_pg();
 
 CREATE OR REPLACE FUNCTION trg_grad_events_update_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: graduation history is append-only';
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_grad_events_update BEFORE UPDATE ON graduation_events FOR EACH ROW EXECUTE FUNCTION trg_grad_events_update_pg();
+DROP TRIGGER IF EXISTS trg_grad_events_update ON public.graduation_events;
+CREATE TRIGGER trg_grad_events_update BEFORE UPDATE ON public.graduation_events FOR EACH ROW EXECUTE FUNCTION trg_grad_events_update_pg();
 
 CREATE OR REPLACE FUNCTION trg_grad_events_delete_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: graduation history is append-only';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_grad_events_delete BEFORE DELETE ON graduation_events FOR EACH ROW EXECUTE FUNCTION trg_grad_events_delete_pg();
+DROP TRIGGER IF EXISTS trg_grad_events_delete ON public.graduation_events;
+CREATE TRIGGER trg_grad_events_delete BEFORE DELETE ON public.graduation_events FOR EACH ROW EXECUTE FUNCTION trg_grad_events_delete_pg();
 
 CREATE OR REPLACE FUNCTION trg_org_units_ai_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 INSERT INTO organizational_unit_closure (ancestor_id, descendant_id, depth) VALUES (NEW.id, NEW.id, 0);
@@ -348,7 +379,8 @@ INSERT INTO organizational_unit_closure (ancestor_id, descendant_id, depth) VALU
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_org_units_ai AFTER INSERT ON organizational_units FOR EACH ROW EXECUTE FUNCTION trg_org_units_ai_pg();
+DROP TRIGGER IF EXISTS trg_org_units_ai ON public.organizational_units;
+CREATE TRIGGER trg_org_units_ai AFTER INSERT ON public.organizational_units FOR EACH ROW EXECUTE FUNCTION trg_org_units_ai_pg();
 
 CREATE OR REPLACE FUNCTION trg_org_units_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT (NEW.parent_id IS NOT DISTINCT FROM OLD.parent_id) THEN
@@ -356,7 +388,8 @@ IF NOT (NEW.parent_id IS NOT DISTINCT FROM OLD.parent_id) THEN
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_org_units_bu BEFORE UPDATE ON organizational_units FOR EACH ROW EXECUTE FUNCTION trg_org_units_bu_pg();
+DROP TRIGGER IF EXISTS trg_org_units_bu ON public.organizational_units;
+CREATE TRIGGER trg_org_units_bu BEFORE UPDATE ON public.organizational_units FOR EACH ROW EXECUTE FUNCTION trg_org_units_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_learning_outcomes_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_pv_editable(NEW.program_version_id) = 0 THEN
@@ -364,7 +397,8 @@ IF fn_pv_editable(NEW.program_version_id) = 0 THEN
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_program_learning_outcomes_bi BEFORE INSERT ON program_learning_outcomes FOR EACH ROW EXECUTE FUNCTION trg_program_learning_outcomes_bi_pg();
+DROP TRIGGER IF EXISTS trg_program_learning_outcomes_bi ON public.program_learning_outcomes;
+CREATE TRIGGER trg_program_learning_outcomes_bi BEFORE INSERT ON public.program_learning_outcomes FOR EACH ROW EXECUTE FUNCTION trg_program_learning_outcomes_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_learning_outcomes_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_pv_editable(OLD.program_version_id) = 0 OR fn_pv_editable(NEW.program_version_id) = 0 THEN
@@ -372,7 +406,8 @@ IF fn_pv_editable(OLD.program_version_id) = 0 OR fn_pv_editable(NEW.program_vers
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_program_learning_outcomes_bu BEFORE UPDATE ON program_learning_outcomes FOR EACH ROW EXECUTE FUNCTION trg_program_learning_outcomes_bu_pg();
+DROP TRIGGER IF EXISTS trg_program_learning_outcomes_bu ON public.program_learning_outcomes;
+CREATE TRIGGER trg_program_learning_outcomes_bu BEFORE UPDATE ON public.program_learning_outcomes FOR EACH ROW EXECUTE FUNCTION trg_program_learning_outcomes_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_learning_outcomes_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_pv_editable(OLD.program_version_id) = 0 THEN
@@ -380,7 +415,8 @@ IF fn_pv_editable(OLD.program_version_id) = 0 THEN
   END IF;
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_program_learning_outcomes_bd BEFORE DELETE ON program_learning_outcomes FOR EACH ROW EXECUTE FUNCTION trg_program_learning_outcomes_bd_pg();
+DROP TRIGGER IF EXISTS trg_program_learning_outcomes_bd ON public.program_learning_outcomes;
+CREATE TRIGGER trg_program_learning_outcomes_bd BEFORE DELETE ON public.program_learning_outcomes FOR EACH ROW EXECUTE FUNCTION trg_program_learning_outcomes_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_review_documents_request_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NEW.approval_request_id IS NOT NULL AND NOT EXISTS(
@@ -388,31 +424,36 @@ IF NEW.approval_request_id IS NOT NULL AND NOT EXISTS(
     THEN RAISE EXCEPTION '%', 'E_REVIEW_DOCUMENT_REQUEST: pending request/version mismatch'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_review_documents_request_bi BEFORE INSERT ON program_review_documents FOR EACH ROW EXECUTE FUNCTION trg_review_documents_request_bi_pg();
+DROP TRIGGER IF EXISTS trg_review_documents_request_bi ON public.program_review_documents;
+CREATE TRIGGER trg_review_documents_request_bi BEFORE INSERT ON public.program_review_documents FOR EACH ROW EXECUTE FUNCTION trg_review_documents_request_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_review_documents_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: review evidence is append-only';
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_review_documents_bu BEFORE UPDATE ON program_review_documents FOR EACH ROW EXECUTE FUNCTION trg_review_documents_bu_pg();
+DROP TRIGGER IF EXISTS trg_review_documents_bu ON public.program_review_documents;
+CREATE TRIGGER trg_review_documents_bu BEFORE UPDATE ON public.program_review_documents FOR EACH ROW EXECUTE FUNCTION trg_review_documents_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_review_documents_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: review evidence is append-only';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_review_documents_bd BEFORE DELETE ON program_review_documents FOR EACH ROW EXECUTE FUNCTION trg_review_documents_bd_pg();
+DROP TRIGGER IF EXISTS trg_review_documents_bd ON public.program_review_documents;
+CREATE TRIGGER trg_review_documents_bd BEFORE DELETE ON public.program_review_documents FOR EACH ROW EXECUTE FUNCTION trg_review_documents_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_review_minutes_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: review evidence is append-only';
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_review_minutes_bu BEFORE UPDATE ON program_review_minutes FOR EACH ROW EXECUTE FUNCTION trg_review_minutes_bu_pg();
+DROP TRIGGER IF EXISTS trg_review_minutes_bu ON public.program_review_minutes;
+CREATE TRIGGER trg_review_minutes_bu BEFORE UPDATE ON public.program_review_minutes FOR EACH ROW EXECUTE FUNCTION trg_review_minutes_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_review_minutes_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: review evidence is append-only';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_review_minutes_bd BEFORE DELETE ON program_review_minutes FOR EACH ROW EXECUTE FUNCTION trg_review_minutes_bd_pg();
+DROP TRIGGER IF EXISTS trg_review_minutes_bd ON public.program_review_minutes;
+CREATE TRIGGER trg_review_minutes_bd BEFORE DELETE ON public.program_review_minutes FOR EACH ROW EXECUTE FUNCTION trg_review_minutes_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_version_tracks_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_pv_editable(NEW.program_version_id) = 0 THEN
@@ -420,7 +461,8 @@ IF fn_pv_editable(NEW.program_version_id) = 0 THEN
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_program_version_tracks_bi BEFORE INSERT ON program_version_tracks FOR EACH ROW EXECUTE FUNCTION trg_program_version_tracks_bi_pg();
+DROP TRIGGER IF EXISTS trg_program_version_tracks_bi ON public.program_version_tracks;
+CREATE TRIGGER trg_program_version_tracks_bi BEFORE INSERT ON public.program_version_tracks FOR EACH ROW EXECUTE FUNCTION trg_program_version_tracks_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_version_tracks_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_pv_editable(OLD.program_version_id) = 0 OR fn_pv_editable(NEW.program_version_id) = 0 THEN
@@ -428,7 +470,8 @@ IF fn_pv_editable(OLD.program_version_id) = 0 OR fn_pv_editable(NEW.program_vers
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_program_version_tracks_bu BEFORE UPDATE ON program_version_tracks FOR EACH ROW EXECUTE FUNCTION trg_program_version_tracks_bu_pg();
+DROP TRIGGER IF EXISTS trg_program_version_tracks_bu ON public.program_version_tracks;
+CREATE TRIGGER trg_program_version_tracks_bu BEFORE UPDATE ON public.program_version_tracks FOR EACH ROW EXECUTE FUNCTION trg_program_version_tracks_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_version_tracks_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF fn_pv_editable(OLD.program_version_id) = 0 THEN
@@ -436,7 +479,8 @@ IF fn_pv_editable(OLD.program_version_id) = 0 THEN
   END IF;
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_program_version_tracks_bd BEFORE DELETE ON program_version_tracks FOR EACH ROW EXECUTE FUNCTION trg_program_version_tracks_bd_pg();
+DROP TRIGGER IF EXISTS trg_program_version_tracks_bd ON public.program_version_tracks;
+CREATE TRIGGER trg_program_version_tracks_bd BEFORE DELETE ON public.program_version_tracks FOR EACH ROW EXECUTE FUNCTION trg_program_version_tracks_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_versions_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NEW.status <> 'DRAFT' THEN
@@ -444,7 +488,8 @@ IF NEW.status <> 'DRAFT' THEN
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_program_versions_bi BEFORE INSERT ON program_versions FOR EACH ROW EXECUTE FUNCTION trg_program_versions_bi_pg();
+DROP TRIGGER IF EXISTS trg_program_versions_bi ON public.program_versions;
+CREATE TRIGGER trg_program_versions_bi BEFORE INSERT ON public.program_versions FOR EACH ROW EXECUTE FUNCTION trg_program_versions_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_versions_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NEW.status <> OLD.status THEN
@@ -457,13 +502,15 @@ IF NEW.status <> OLD.status THEN
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_program_versions_bu BEFORE UPDATE ON program_versions FOR EACH ROW EXECUTE FUNCTION trg_program_versions_bu_pg();
+DROP TRIGGER IF EXISTS trg_program_versions_bu ON public.program_versions;
+CREATE TRIGGER trg_program_versions_bu BEFORE UPDATE ON public.program_versions FOR EACH ROW EXECUTE FUNCTION trg_program_versions_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_program_versions_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: program versions are never physically deleted; use status RETIRED';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_program_versions_bd BEFORE DELETE ON program_versions FOR EACH ROW EXECUTE FUNCTION trg_program_versions_bd_pg();
+DROP TRIGGER IF EXISTS trg_program_versions_bd ON public.program_versions;
+CREATE TRIGGER trg_program_versions_bd BEFORE DELETE ON public.program_versions FOR EACH ROW EXECUTE FUNCTION trg_program_versions_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_student_course_results_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_course BIGINT ; BEGIN
 
@@ -473,7 +520,8 @@ CREATE OR REPLACE FUNCTION trg_student_course_results_bi_pg() RETURNS trigger LA
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_student_course_results_bi BEFORE INSERT ON student_course_results FOR EACH ROW EXECUTE FUNCTION trg_student_course_results_bi_pg();
+DROP TRIGGER IF EXISTS trg_student_course_results_bi ON public.student_course_results;
+CREATE TRIGGER trg_student_course_results_bi BEFORE INSERT ON public.student_course_results FOR EACH ROW EXECUTE FUNCTION trg_student_course_results_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_student_course_results_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ DECLARE v_course BIGINT ; BEGIN
 
@@ -483,7 +531,8 @@ CREATE OR REPLACE FUNCTION trg_student_course_results_bu_pg() RETURNS trigger LA
   END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_student_course_results_bu BEFORE UPDATE ON student_course_results FOR EACH ROW EXECUTE FUNCTION trg_student_course_results_bu_pg();
+DROP TRIGGER IF EXISTS trg_student_course_results_bu ON public.student_course_results;
+CREATE TRIGGER trg_student_course_results_bu BEFORE UPDATE ON public.student_course_results FOR EACH ROW EXECUTE FUNCTION trg_student_course_results_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_defenses_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT EXISTS(SELECT 1 FROM student_program_assignments a WHERE a.id=NEW.assignment_id
@@ -491,14 +540,16 @@ IF NOT EXISTS(SELECT 1 FROM student_program_assignments a WHERE a.id=NEW.assignm
       THEN RAISE EXCEPTION '%', 'Defense must match its exact student program assignment'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_defenses_bi BEFORE INSERT ON thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defenses_bi_pg();
+DROP TRIGGER IF EXISTS trg_defenses_bi ON public.thesis_defenses;
+CREATE TRIGGER trg_defenses_bi BEFORE INSERT ON public.thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defenses_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_defense_topic_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NEW.topic_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM thesis_topics t WHERE t.id=NEW.topic_id AND t.assignment_id=NEW.assignment_id AND t.status='DANG_THUC_HIEN' AND t.title=NEW.thesis_title)
     THEN RAISE EXCEPTION '%', 'Defense must match its approved topic'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_defense_topic_bi BEFORE INSERT ON thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defense_topic_bi_pg();
+DROP TRIGGER IF EXISTS trg_defense_topic_bi ON public.thesis_defenses;
+CREATE TRIGGER trg_defense_topic_bi BEFORE INSERT ON public.thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defense_topic_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_defenses_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF OLD.status<>'CHO_BAO_VE' THEN RAISE EXCEPTION '%', 'Final defense records are immutable'; END IF;
@@ -513,19 +564,22 @@ IF OLD.status<>'CHO_BAO_VE' THEN RAISE EXCEPTION '%', 'Final defense records are
       THEN RAISE EXCEPTION '%', 'Cancel and replace a schedule instead of rewriting it'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_defenses_bu BEFORE UPDATE ON thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defenses_bu_pg();
+DROP TRIGGER IF EXISTS trg_defenses_bu ON public.thesis_defenses;
+CREATE TRIGGER trg_defenses_bu BEFORE UPDATE ON public.thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defenses_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_defense_topic_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT(OLD.topic_id IS NOT DISTINCT FROM NEW.topic_id) THEN RAISE EXCEPTION '%', 'Defense topic link is immutable'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_defense_topic_bu BEFORE UPDATE ON thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defense_topic_bu_pg();
+DROP TRIGGER IF EXISTS trg_defense_topic_bu ON public.thesis_defenses;
+CREATE TRIGGER trg_defense_topic_bu BEFORE UPDATE ON public.thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defense_topic_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_defenses_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'Defense history cannot be deleted';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_defenses_bd BEFORE DELETE ON thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defenses_bd_pg();
+DROP TRIGGER IF EXISTS trg_defenses_bd ON public.thesis_defenses;
+CREATE TRIGGER trg_defenses_bd BEFORE DELETE ON public.thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_defenses_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_topic_bi_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF NOT EXISTS(SELECT 1 FROM student_program_assignments a JOIN program_version_tracks t ON t.id=a.program_version_track_id
@@ -534,7 +588,8 @@ IF NOT EXISTS(SELECT 1 FROM student_program_assignments a JOIN program_version_t
     THEN RAISE EXCEPTION '%', 'Topic supervisor must belong to the program managing unit'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_topic_bi BEFORE INSERT ON thesis_topics FOR EACH ROW EXECUTE FUNCTION trg_topic_bi_pg();
+DROP TRIGGER IF EXISTS trg_topic_bi ON public.thesis_topics;
+CREATE TRIGGER trg_topic_bi BEFORE INSERT ON public.thesis_topics FOR EACH ROW EXECUTE FUNCTION trg_topic_bi_pg();
 
 CREATE OR REPLACE FUNCTION trg_topic_bu_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 IF OLD.status IN ('HOAN_THANH','DA_HUY') THEN RAISE EXCEPTION '%', 'Final topic history is immutable'; END IF;
@@ -549,19 +604,22 @@ IF OLD.status IN ('HOAN_THANH','DA_HUY') THEN RAISE EXCEPTION '%', 'Final topic 
     THEN RAISE EXCEPTION '%', 'Topic supervisor must belong to the program managing unit'; END IF;
 RETURN NEW;
 END; $trigger$;
-CREATE TRIGGER trg_topic_bu BEFORE UPDATE ON thesis_topics FOR EACH ROW EXECUTE FUNCTION trg_topic_bu_pg();
+DROP TRIGGER IF EXISTS trg_topic_bu ON public.thesis_topics;
+CREATE TRIGGER trg_topic_bu BEFORE UPDATE ON public.thesis_topics FOR EACH ROW EXECUTE FUNCTION trg_topic_bu_pg();
 
 CREATE OR REPLACE FUNCTION trg_topic_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'Topic history cannot be deleted';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_topic_bd BEFORE DELETE ON thesis_topics FOR EACH ROW EXECUTE FUNCTION trg_topic_bd_pg();
+DROP TRIGGER IF EXISTS trg_topic_bd ON public.thesis_topics;
+CREATE TRIGGER trg_topic_bd BEFORE DELETE ON public.thesis_topics FOR EACH ROW EXECUTE FUNCTION trg_topic_bd_pg();
 
 CREATE OR REPLACE FUNCTION trg_users_bd_pg() RETURNS trigger LANGUAGE plpgsql AS $trigger$ BEGIN
 RAISE EXCEPTION '%', 'E_ROW_IMMUTABLE: users are soft-deleted (deleted_at); physical delete is not allowed';
 RETURN OLD;
 END; $trigger$;
-CREATE TRIGGER trg_users_bd BEFORE DELETE ON users FOR EACH ROW EXECUTE FUNCTION trg_users_bd_pg();
+DROP TRIGGER IF EXISTS trg_users_bd ON public.users;
+CREATE TRIGGER trg_users_bd BEFORE DELETE ON public.users FOR EACH ROW EXECUTE FUNCTION trg_users_bd_pg();
 
 CREATE OR REPLACE FUNCTION fn_pv_editable(p_pv_id BIGINT ) RETURNS integer LANGUAGE plpgsql STABLE AS $function$ DECLARE v_status VARCHAR(30); BEGIN
 
@@ -574,6 +632,186 @@ CREATE OR REPLACE FUNCTION fn_track_editable(p_track_id BIGINT ) RETURNS integer
   SELECT pv.status INTO v_status FROM program_version_tracks t JOIN program_versions pv ON pv.id = t.program_version_id WHERE t.id = p_track_id;
   RETURN (CASE WHEN v_status IN ('DRAFT','RETURNED') THEN 1 ELSE 0 END);
 END; $function$;
+
+CREATE OR REPLACE FUNCTION trg_admission_subscriptions_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_admission_subscriptions_mysql_auto_update ON public.admission_subscriptions;
+CREATE TRIGGER trg_admission_subscriptions_mysql_auto_update BEFORE UPDATE ON public.admission_subscriptions FOR EACH ROW EXECUTE FUNCTION trg_admission_subscriptions_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_course_offerings_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_course_offerings_mysql_auto_update ON public.course_offerings;
+CREATE TRIGGER trg_course_offerings_mysql_auto_update BEFORE UPDATE ON public.course_offerings FOR EACH ROW EXECUTE FUNCTION trg_course_offerings_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_course_outline_versions_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_course_outline_versions_mysql_auto_update ON public.course_outline_versions;
+CREATE TRIGGER trg_course_outline_versions_mysql_auto_update BEFORE UPDATE ON public.course_outline_versions FOR EACH ROW EXECUTE FUNCTION trg_course_outline_versions_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_courses_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_courses_mysql_auto_update ON public.courses;
+CREATE TRIGGER trg_courses_mysql_auto_update BEFORE UPDATE ON public.courses FOR EACH ROW EXECUTE FUNCTION trg_courses_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_grade_policies_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_grade_policies_mysql_auto_update ON public.grade_policies;
+CREATE TRIGGER trg_grade_policies_mysql_auto_update BEFORE UPDATE ON public.grade_policies FOR EACH ROW EXECUTE FUNCTION trg_grade_policies_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_knowledge_blocks_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_knowledge_blocks_mysql_auto_update ON public.knowledge_blocks;
+CREATE TRIGGER trg_knowledge_blocks_mysql_auto_update BEFORE UPDATE ON public.knowledge_blocks FOR EACH ROW EXECUTE FUNCTION trg_knowledge_blocks_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_majors_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_majors_mysql_auto_update ON public.majors;
+CREATE TRIGGER trg_majors_mysql_auto_update BEFORE UPDATE ON public.majors FOR EACH ROW EXECUTE FUNCTION trg_majors_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_organizational_units_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_organizational_units_mysql_auto_update ON public.organizational_units;
+CREATE TRIGGER trg_organizational_units_mysql_auto_update BEFORE UPDATE ON public.organizational_units FOR EACH ROW EXECUTE FUNCTION trg_organizational_units_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_program_versions_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_program_versions_mysql_auto_update ON public.program_versions;
+CREATE TRIGGER trg_program_versions_mysql_auto_update BEFORE UPDATE ON public.program_versions FOR EACH ROW EXECUTE FUNCTION trg_program_versions_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_public_documents_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_public_documents_mysql_auto_update ON public.public_documents;
+CREATE TRIGGER trg_public_documents_mysql_auto_update BEFORE UPDATE ON public.public_documents FOR EACH ROW EXECUTE FUNCTION trg_public_documents_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_registration_periods_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_registration_periods_mysql_auto_update ON public.registration_periods;
+CREATE TRIGGER trg_registration_periods_mysql_auto_update BEFORE UPDATE ON public.registration_periods FOR EACH ROW EXECUTE FUNCTION trg_registration_periods_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_student_classes_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_student_classes_mysql_auto_update ON public.student_classes;
+CREATE TRIGGER trg_student_classes_mysql_auto_update BEFORE UPDATE ON public.student_classes FOR EACH ROW EXECUTE FUNCTION trg_student_classes_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_students_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_students_mysql_auto_update ON public.students;
+CREATE TRIGGER trg_students_mysql_auto_update BEFORE UPDATE ON public.students FOR EACH ROW EXECUTE FUNCTION trg_students_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_system_settings_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_system_settings_mysql_auto_update ON public.system_settings;
+CREATE TRIGGER trg_system_settings_mysql_auto_update BEFORE UPDATE ON public.system_settings FOR EACH ROW EXECUTE FUNCTION trg_system_settings_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_thesis_defenses_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_thesis_defenses_mysql_auto_update ON public.thesis_defenses;
+CREATE TRIGGER trg_thesis_defenses_mysql_auto_update BEFORE UPDATE ON public.thesis_defenses FOR EACH ROW EXECUTE FUNCTION trg_thesis_defenses_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_thesis_topics_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_thesis_topics_mysql_auto_update ON public.thesis_topics;
+CREATE TRIGGER trg_thesis_topics_mysql_auto_update BEFORE UPDATE ON public.thesis_topics FOR EACH ROW EXECUTE FUNCTION trg_thesis_topics_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_training_programs_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_training_programs_mysql_auto_update ON public.training_programs;
+CREATE TRIGGER trg_training_programs_mysql_auto_update BEFORE UPDATE ON public.training_programs FOR EACH ROW EXECUTE FUNCTION trg_training_programs_mysql_auto_update_fn();
+
+CREATE OR REPLACE FUNCTION trg_users_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
+    NEW."updated_at" := CURRENT_TIMESTAMP;
+  END IF;
+  RETURN NEW;
+END; $auto_update$;
+DROP TRIGGER IF EXISTS trg_users_mysql_auto_update ON public.users;
+CREATE TRIGGER trg_users_mysql_auto_update BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION trg_users_mysql_auto_update_fn();
 
 CREATE OR REPLACE VIEW vw_api_program_versions WITH (security_invoker = true) AS select pv.id AS program_version_id,p.program_code AS program_code,pv.version_code AS version_code,pv.program_name_snapshot AS program_name,pv.cohort_year AS cohort_year,pv.status AS status,el.level_code AS level_code,m.major_code AS major_code,pv.published_at AS published_at,pv.archived_at AS archived_at from (((program_versions pv join training_programs p on(p.id = pv.program_id)) join education_levels el on(el.id = p.education_level_id)) join majors m on(m.id = p.major_id)) where pv.status in ('PUBLISHED','ARCHIVED');
 
@@ -600,6 +838,156 @@ CREATE OR REPLACE VIEW vw_user_course_access WITH (security_invoker = true) AS s
 CREATE OR REPLACE VIEW vw_user_program_access WITH (security_invoker = true) AS select us.user_id AS user_id,p.id AS program_id from (user_scopes us join training_programs p on(us.scope_type = 'GLOBAL')) union select us.user_id AS user_id,p.id AS id from ((user_scopes us join organizational_unit_closure c on(c.ancestor_id = us.organizational_unit_id)) join training_programs p on(p.managing_unit_id = c.descendant_id)) where us.scope_type = 'ORG_UNIT' union select us.user_id AS user_id,p.id AS id from (user_scopes us join training_programs p on(p.major_id = us.major_id)) where us.scope_type = 'MAJOR' union select us.user_id AS user_id,us.program_id AS program_id from user_scopes us where us.scope_type = 'PROGRAM';
 
 CREATE OR REPLACE VIEW vw_user_student_access WITH (security_invoker = true) AS select us.user_id AS user_id,s.id AS student_id from (user_scopes us join students s on(us.scope_type = 'GLOBAL')) union select us.user_id AS user_id,s.id AS id from ((user_scopes us join organizational_unit_closure oc on(oc.ancestor_id = us.organizational_unit_id)) join students s on(s.organizational_unit_id = oc.descendant_id)) where us.scope_type = 'ORG_UNIT';
+
+ALTER TABLE public.admission_subscriptions ALTER COLUMN "consented_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.admission_subscriptions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.admission_subscriptions ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.api_access_logs ALTER COLUMN "requested_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.api_clients ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.approval_actions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.approval_requests ALTER COLUMN "requested_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.audit_logs ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.auth_sessions ALTER COLUMN "last_seen_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.auth_sessions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.course_offerings ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.course_offerings ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.course_outline_versions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.course_outline_versions ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.course_registrations ALTER COLUMN "registered_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.course_registrations ALTER COLUMN "status_changed_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.course_versions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.courses ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.courses ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.curriculum_courses ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.curriculum_groups ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.curriculum_prerequisites ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.education_levels ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.grade_policies ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.grade_revisions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.graduation_events ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.graduation_evidence ALTER COLUMN "verified_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.graduation_policies ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.import_batches ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.import_errors ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.import_rows ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.knowledge_blocks ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.knowledge_blocks ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.majors ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.majors ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.notification_deliveries ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.notifications ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.organizational_units ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.organizational_units ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.password_reset_tokens ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.permissions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_catalog_sources ALTER COLUMN "retrieved_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_learning_outcomes ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_review_documents ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_review_minutes ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_version_sources ALTER COLUMN "retrieved_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_version_tracks ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_versions ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.program_versions ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.public_documents ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.public_documents ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.registration_period_scopes ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.registration_periods ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.registration_periods ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.roles ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.student_class_memberships ALTER COLUMN "joined_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.student_classes ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.student_classes ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.student_course_results ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.student_program_assignments ALTER COLUMN "assigned_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.students ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.students ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.study_tracks ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.system_settings ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.thesis_defenses ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.thesis_defenses ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.thesis_supervisors ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.thesis_topics ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.thesis_topics ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.training_programs ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.training_programs ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.user_roles ALTER COLUMN "assigned_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.user_scopes ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.users ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE public.users ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
 
 -- Supabase Data API roles must not read application tables directly.
 
