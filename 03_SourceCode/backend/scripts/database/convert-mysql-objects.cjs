@@ -150,7 +150,7 @@ const tableDefinitions = dumpStatements
       .map((definition) => definition.match(/^\s*`([^`]+)`\s+([\s\S]*)$/))
       .filter(Boolean)
       .map((column) => ({ name: column[1], definition: column[2] }));
-    return { name, columns };
+    return { name, columns, definitions: splitTopLevel(body, ",") };
   })
   .filter(Boolean);
 const tables = tableDefinitions.map(({ name }) => name);
@@ -236,6 +236,72 @@ CREATE TRIGGER ${trigger} BEFORE UPDATE ON public.${name} FOR EACH ROW EXECUTE F
   ];
 });
 
+function quotedColumns(source) {
+  return splitTopLevel(source, ",")
+    .map((part) => part.match(/`?([A-Za-z0-9_]+)`?(?:\s*\(\s*\d+\s*\))?(?:\s+(?:ASC|DESC))?/i)?.[1])
+    .filter(Boolean)
+    .map((column) => `"${column}"`)
+    .join(", ");
+}
+
+function constraintGuard(table, name, ddl) {
+  const escapedName = name.replaceAll("'", "''");
+  return `DO $constraint$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = '${escapedName}' AND conrelid = 'public.${table}'::regclass
+  ) THEN
+    ${ddl};
+  END IF;
+END; $constraint$;`;
+}
+
+const primaryKeys = [];
+const uniqueConstraints = [];
+const secondaryIndexes = [];
+const foreignKeys = [];
+const checkConstraints = [];
+for (const { name: table, definitions } of tableDefinitions) {
+  for (const rawDefinition of definitions) {
+    const definition = rawDefinition.trim();
+    const primary = definition.match(/^PRIMARY\s+KEY\s*\(([^)]+)\)/i);
+    if (primary) {
+      const name = `${table}_pkey`;
+      primaryKeys.push(constraintGuard(table, name, `ALTER TABLE public.${table} ADD CONSTRAINT ${name} PRIMARY KEY (${quotedColumns(primary[1])})`));
+      continue;
+    }
+
+    const index = definition.match(/^(UNIQUE\s+)?(?:KEY|INDEX)\s+`?([A-Za-z0-9_]+)`?\s*\(([^)]+)\)/i);
+    if (index) {
+      const [, unique, sourceName, columnList] = index;
+      const safeName = `${table}_${sourceName}`.slice(0, 63);
+      if (unique) {
+        uniqueConstraints.push(constraintGuard(table, safeName, `ALTER TABLE public.${table} ADD CONSTRAINT ${safeName} UNIQUE (${quotedColumns(columnList)})`));
+      } else {
+        secondaryIndexes.push(`CREATE INDEX IF NOT EXISTS ${safeName} ON public.${table} (${quotedColumns(columnList)});`);
+      }
+      continue;
+    }
+
+    const foreign = definition.match(/^CONSTRAINT\s+`?([A-Za-z0-9_]+)`?\s+FOREIGN\s+KEY\s*\(([^)]+)\)\s+REFERENCES\s+`?([A-Za-z0-9_]+)`?\s*\(([^)]+)\)([\s\S]*)$/i);
+    if (foreign) {
+      const [, name, sourceColumns, targetTable, targetColumns, actions] = foreign;
+      const onUpdate = actions.match(/\bON\s+UPDATE\s+(CASCADE|RESTRICT|SET\s+NULL|SET\s+DEFAULT|NO\s+ACTION)/i)?.[1];
+      const onDelete = actions.match(/\bON\s+DELETE\s+(CASCADE|RESTRICT|SET\s+NULL|SET\s+DEFAULT|NO\s+ACTION)/i)?.[1];
+      const ddl = `ALTER TABLE public.${table} ADD CONSTRAINT ${name} FOREIGN KEY (${quotedColumns(sourceColumns)}) REFERENCES public.${targetTable} (${quotedColumns(targetColumns)})${onUpdate ? ` ON UPDATE ${onUpdate}` : ""}${onDelete ? ` ON DELETE ${onDelete}` : ""}`;
+      foreignKeys.push(constraintGuard(table, name, ddl));
+      continue;
+    }
+
+    const check = definition.match(/^CONSTRAINT\s+`?([A-Za-z0-9_]+)`?\s+CHECK\s*\(([\s\S]*)\)\s*(?:ENFORCED)?$/i);
+    if (check) {
+      const [, name, expression] = check;
+      checkConstraints.push(constraintGuard(table, name, `ALTER TABLE public.${table} ADD CONSTRAINT ${name} CHECK (${convertSql(expression)})`));
+    }
+  }
+}
+
 const sql = [
   "-- Generated from the reviewed MySQL routines and views in ctdt.sql.",
   "-- Re-run scripts/database/convert-mysql-objects.cjs after changing that dump.",
@@ -244,6 +310,11 @@ const sql = [
   ...autoUpdateTriggers,
   ...orderedViews.map((view) => `CREATE OR REPLACE VIEW ${view.name} WITH (security_invoker = true) AS ${view.sql};`),
   ...timestampDefaults,
+  ...primaryKeys,
+  ...uniqueConstraints,
+  ...secondaryIndexes,
+  ...foreignKeys,
+  ...checkConstraints,
   "-- Supabase Data API roles must not read application tables directly.",
   ...tables.map((table) => `ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`),
 ].join("\n\n");

@@ -12,14 +12,21 @@ If you add the secret after creating the Codespace, restart it so the lifecycle 
 
 ## Import the sample database to an empty Supabase project
 
-The sample dump is a MariaDB/MySQL dump. The included importer uses `pgloader` to create PostgreSQL tables, indexes, constraints, sequences, and copy sample rows. It uses `include no drop` so it won't drop target tables. Run this only against an empty Supabase project/database; don't point it at a project with data you need to keep.
+The sample dump is a MariaDB/MySQL dump. The included importer uses `pgloader` to create PostgreSQL tables and copy sample rows. The generated SQL migration then installs primary/unique keys, indexes, foreign keys, check constraints, defaults, functions, views, and triggers. It maps the source schema to `public` and uses `include no drop`, so it won't drop target tables. Run the importer only against an empty Supabase project/database; don't point it at a project with data you need to keep.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y pgloader postgresql-client
 cd 03_SourceCode/backend && npm run db:import:supabase-sample
 ```
 
-The script also applies the PostgreSQL functions, views, and triggers generated from the repository's dump. It uses `include no drop`, so table creation fails safely if the target database already has conflicting objects. The sample import is intentionally separate from app startup.
+The script stops before installing the generated migration if `pgloader` reports an error. The sample import is intentionally separate from app startup.
+
+If pgloader has already copied sample rows but the generated migration did not finish, **do not rerun the importer**, because it can copy duplicate rows. After updating the repository, apply the generated migration to the existing imported tables instead:
+
+```bash
+cd 03_SourceCode/backend
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../../supabase/migrations/20261202000000_mysql_objects.sql
+```
 
 ## Run the app
 

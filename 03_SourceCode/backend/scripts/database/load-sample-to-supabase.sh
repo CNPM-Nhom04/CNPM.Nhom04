@@ -25,8 +25,8 @@ LOAD DATABASE
      FROM mysql://ctdt_dev:codespaces_dev_only@${SOURCE_DB_HOST:-db}:${SOURCE_DB_PORT:-3306}/${SOURCE_DB_DATABASE:-ctdt_management}
      INTO ${DATABASE_URL}
 
- WITH include no drop, create tables, create indexes, reset sequences,
-      foreign keys, downcase identifiers, uniquify index names
+ WITH include no drop, create tables, reset sequences,
+      downcase identifiers, uniquify index names
  CAST type datetime to timestamptz drop default,
       type timestamp to timestamptz drop default
  ALTER SCHEMA '${SOURCE_DB_DATABASE:-ctdt_management}' RENAME TO 'public'
