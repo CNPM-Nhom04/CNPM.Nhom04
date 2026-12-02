@@ -633,6 +633,1322 @@ CREATE OR REPLACE FUNCTION fn_track_editable(p_track_id BIGINT ) RETURNS integer
   RETURN (CASE WHEN v_status IN ('DRAFT','RETURNED') THEN 1 ELSE 0 END);
 END; $function$;
 
+DROP VIEW IF EXISTS vw_user_student_access;
+
+DROP VIEW IF EXISTS vw_user_program_access;
+
+DROP VIEW IF EXISTS vw_user_course_access;
+
+DROP VIEW IF EXISTS vw_student_passed_courses;
+
+DROP VIEW IF EXISTS vw_student_curriculum;
+
+DROP VIEW IF EXISTS vw_published_program_versions;
+
+DROP VIEW IF EXISTS vw_program_credit_summary;
+
+DROP VIEW IF EXISTS vw_program_group_summary;
+
+DROP VIEW IF EXISTS vw_program_curriculum;
+
+DROP VIEW IF EXISTS vw_pending_program_approvals;
+
+DROP VIEW IF EXISTS vw_course_offering_capacity;
+
+DROP VIEW IF EXISTS vw_course_blocking_usage;
+
+DROP VIEW IF EXISTS vw_api_program_versions;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'admission_subscriptions' AND column_name = 'education_level_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.admission_subscriptions ALTER COLUMN "education_level_id" TYPE bigint USING "education_level_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'admission_subscriptions' AND column_name = 'major_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.admission_subscriptions ALTER COLUMN "major_id" TYPE bigint USING "major_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'api_access_logs' AND column_name = 'api_client_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.api_access_logs ALTER COLUMN "api_client_id" TYPE bigint USING "api_client_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'api_client_scopes' AND column_name = 'api_client_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.api_client_scopes ALTER COLUMN "api_client_id" TYPE bigint USING "api_client_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'api_client_scopes' AND column_name = 'api_scope_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.api_client_scopes ALTER COLUMN "api_scope_id" TYPE bigint USING "api_scope_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'api_clients' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.api_clients ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'approval_actions' AND column_name = 'actor_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.approval_actions ALTER COLUMN "actor_id" TYPE bigint USING "actor_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'approval_actions' AND column_name = 'approval_request_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.approval_actions ALTER COLUMN "approval_request_id" TYPE bigint USING "approval_request_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'approval_requests' AND column_name = 'program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.approval_requests ALTER COLUMN "program_version_id" TYPE bigint USING "program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'approval_requests' AND column_name = 'requested_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.approval_requests ALTER COLUMN "requested_by" TYPE bigint USING "requested_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'approval_requests' AND column_name = 'reviewing_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.approval_requests ALTER COLUMN "reviewing_by" TYPE bigint USING "reviewing_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'audit_logs' AND column_name = 'actor_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.audit_logs ALTER COLUMN "actor_id" TYPE bigint USING "actor_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'audit_logs' AND column_name = 'scope_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.audit_logs ALTER COLUMN "scope_unit_id" TYPE bigint USING "scope_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'auth_sessions' AND column_name = 'user_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.auth_sessions ALTER COLUMN "user_id" TYPE bigint USING "user_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'course_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_offerings ALTER COLUMN "course_version_id" TYPE bigint USING "course_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_offerings ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_offerings' AND column_name = 'registration_period_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_offerings ALTER COLUMN "registration_period_id" TYPE bigint USING "registration_period_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_outline_versions' AND column_name = 'course_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_outline_versions ALTER COLUMN "course_version_id" TYPE bigint USING "course_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_outline_versions' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_outline_versions ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_registrations' AND column_name = 'course_offering_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_registrations ALTER COLUMN "course_offering_id" TYPE bigint USING "course_offering_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_registrations' AND column_name = 'registered_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_registrations ALTER COLUMN "registered_by" TYPE bigint USING "registered_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_registrations' AND column_name = 'student_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_registrations ALTER COLUMN "student_id" TYPE bigint USING "student_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_versions' AND column_name = 'course_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_versions ALTER COLUMN "course_id" TYPE bigint USING "course_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_versions' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.course_versions ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'courses' AND column_name = 'owning_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.courses ALTER COLUMN "owning_unit_id" TYPE bigint USING "owning_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_course_plos' AND column_name = 'curriculum_course_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_course_plos ALTER COLUMN "curriculum_course_id" TYPE bigint USING "curriculum_course_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_course_plos' AND column_name = 'plo_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_course_plos ALTER COLUMN "plo_id" TYPE bigint USING "plo_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_courses' AND column_name = 'course_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_courses ALTER COLUMN "course_id" TYPE bigint USING "course_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_courses' AND column_name = 'course_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_courses ALTER COLUMN "course_version_id" TYPE bigint USING "course_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_courses' AND column_name = 'curriculum_group_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_courses ALTER COLUMN "curriculum_group_id" TYPE bigint USING "curriculum_group_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_courses' AND column_name = 'program_version_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_courses ALTER COLUMN "program_version_track_id" TYPE bigint USING "program_version_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_groups' AND column_name = 'parent_group_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_groups ALTER COLUMN "parent_group_id" TYPE bigint USING "parent_group_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_groups' AND column_name = 'program_version_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_groups ALTER COLUMN "program_version_track_id" TYPE bigint USING "program_version_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_prerequisites' AND column_name = 'curriculum_course_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_prerequisites ALTER COLUMN "curriculum_course_id" TYPE bigint USING "curriculum_course_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'curriculum_prerequisites' AND column_name = 'prerequisite_curriculum_course_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.curriculum_prerequisites ALTER COLUMN "prerequisite_curriculum_course_id" TYPE bigint USING "prerequisite_curriculum_course_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'education_level_tracks' AND column_name = 'education_level_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.education_level_tracks ALTER COLUMN "education_level_id" TYPE bigint USING "education_level_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'education_level_tracks' AND column_name = 'study_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.education_level_tracks ALTER COLUMN "study_track_id" TYPE bigint USING "study_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'grade_details' AND column_name = 'policy_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.grade_details ALTER COLUMN "policy_id" TYPE bigint USING "policy_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'grade_details' AND column_name = 'registration_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.grade_details ALTER COLUMN "registration_id" TYPE bigint USING "registration_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'grade_details' AND column_name = 'result_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.grade_details ALTER COLUMN "result_id" TYPE bigint USING "result_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'grade_policies' AND column_name = 'course_offering_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.grade_policies ALTER COLUMN "course_offering_id" TYPE bigint USING "course_offering_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'grade_policies' AND column_name = 'updated_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.grade_policies ALTER COLUMN "updated_by" TYPE bigint USING "updated_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'grade_revisions' AND column_name = 'actor_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.grade_revisions ALTER COLUMN "actor_id" TYPE bigint USING "actor_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'grade_revisions' AND column_name = 'result_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.grade_revisions ALTER COLUMN "result_id" TYPE bigint USING "result_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'graduation_events' AND column_name = 'actor_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.graduation_events ALTER COLUMN "actor_id" TYPE bigint USING "actor_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'graduation_events' AND column_name = 'assignment_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.graduation_events ALTER COLUMN "assignment_id" TYPE bigint USING "assignment_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'graduation_events' AND column_name = 'track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.graduation_events ALTER COLUMN "track_id" TYPE bigint USING "track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'graduation_evidence' AND column_name = 'assignment_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.graduation_evidence ALTER COLUMN "assignment_id" TYPE bigint USING "assignment_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'graduation_evidence' AND column_name = 'verified_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.graduation_evidence ALTER COLUMN "verified_by" TYPE bigint USING "verified_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'graduation_policies' AND column_name = 'program_version_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.graduation_policies ALTER COLUMN "program_version_track_id" TYPE bigint USING "program_version_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'graduation_policies' AND column_name = 'updated_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.graduation_policies ALTER COLUMN "updated_by" TYPE bigint USING "updated_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'import_batches' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.import_batches ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'import_errors' AND column_name = 'import_row_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.import_errors ALTER COLUMN "import_row_id" TYPE bigint USING "import_row_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'import_rows' AND column_name = 'import_batch_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.import_rows ALTER COLUMN "import_batch_id" TYPE bigint USING "import_batch_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'majors' AND column_name = 'organizational_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.majors ALTER COLUMN "organizational_unit_id" TYPE bigint USING "organizational_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'notification_deliveries' AND column_name = 'notification_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.notification_deliveries ALTER COLUMN "notification_id" TYPE bigint USING "notification_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'notifications' AND column_name = 'receiver_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.notifications ALTER COLUMN "receiver_id" TYPE bigint USING "receiver_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'notifications' AND column_name = 'sender_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.notifications ALTER COLUMN "sender_id" TYPE bigint USING "sender_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'organizational_unit_closure' AND column_name = 'ancestor_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.organizational_unit_closure ALTER COLUMN "ancestor_id" TYPE bigint USING "ancestor_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'organizational_unit_closure' AND column_name = 'descendant_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.organizational_unit_closure ALTER COLUMN "descendant_id" TYPE bigint USING "descendant_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'organizational_units' AND column_name = 'parent_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.organizational_units ALTER COLUMN "parent_id" TYPE bigint USING "parent_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'password_reset_tokens' AND column_name = 'user_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.password_reset_tokens ALTER COLUMN "user_id" TYPE bigint USING "user_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_catalog_sources' AND column_name = 'program_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_catalog_sources ALTER COLUMN "program_id" TYPE bigint USING "program_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_learning_outcomes' AND column_name = 'program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_learning_outcomes ALTER COLUMN "program_version_id" TYPE bigint USING "program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_review_documents' AND column_name = 'approval_request_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_review_documents ALTER COLUMN "approval_request_id" TYPE bigint USING "approval_request_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_review_documents' AND column_name = 'program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_review_documents ALTER COLUMN "program_version_id" TYPE bigint USING "program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_review_documents' AND column_name = 'uploaded_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_review_documents ALTER COLUMN "uploaded_by" TYPE bigint USING "uploaded_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_review_minutes' AND column_name = 'approval_request_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_review_minutes ALTER COLUMN "approval_request_id" TYPE bigint USING "approval_request_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_review_minutes' AND column_name = 'recorded_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_review_minutes ALTER COLUMN "recorded_by" TYPE bigint USING "recorded_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_ui_details' AND column_name = 'program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_ui_details ALTER COLUMN "program_version_id" TYPE bigint USING "program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_version_sources' AND column_name = 'program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_version_sources ALTER COLUMN "program_version_id" TYPE bigint USING "program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_version_tracks' AND column_name = 'program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_version_tracks ALTER COLUMN "program_version_id" TYPE bigint USING "program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_version_tracks' AND column_name = 'study_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_version_tracks ALTER COLUMN "study_track_id" TYPE bigint USING "study_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_versions' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_versions ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_versions' AND column_name = 'program_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_versions ALTER COLUMN "program_id" TYPE bigint USING "program_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'program_versions' AND column_name = 'source_program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.program_versions ALTER COLUMN "source_program_version_id" TYPE bigint USING "source_program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'public_documents' AND column_name = 'updated_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.public_documents ALTER COLUMN "updated_by" TYPE bigint USING "updated_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'registration_period_rules' AND column_name = 'registration_period_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.registration_period_rules ALTER COLUMN "registration_period_id" TYPE bigint USING "registration_period_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'registration_period_scopes' AND column_name = 'education_level_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.registration_period_scopes ALTER COLUMN "education_level_id" TYPE bigint USING "education_level_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'registration_period_scopes' AND column_name = 'major_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.registration_period_scopes ALTER COLUMN "major_id" TYPE bigint USING "major_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'registration_period_scopes' AND column_name = 'program_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.registration_period_scopes ALTER COLUMN "program_version_id" TYPE bigint USING "program_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'registration_period_scopes' AND column_name = 'registration_period_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.registration_period_scopes ALTER COLUMN "registration_period_id" TYPE bigint USING "registration_period_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'registration_periods' AND column_name = 'academic_term_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.registration_periods ALTER COLUMN "academic_term_id" TYPE bigint USING "academic_term_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'registration_periods' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.registration_periods ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'role_permissions' AND column_name = 'permission_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.role_permissions ALTER COLUMN "permission_id" TYPE bigint USING "permission_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'role_permissions' AND column_name = 'role_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.role_permissions ALTER COLUMN "role_id" TYPE bigint USING "role_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_class_memberships' AND column_name = 'class_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_class_memberships ALTER COLUMN "class_id" TYPE bigint USING "class_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_class_memberships' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_class_memberships ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_class_memberships' AND column_name = 'student_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_class_memberships ALTER COLUMN "student_id" TYPE bigint USING "student_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_classes' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_classes ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_classes' AND column_name = 'program_version_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_classes ALTER COLUMN "program_version_track_id" TYPE bigint USING "program_version_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_course_results' AND column_name = 'course_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_course_results ALTER COLUMN "course_id" TYPE bigint USING "course_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_course_results' AND column_name = 'course_offering_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_course_results ALTER COLUMN "course_offering_id" TYPE bigint USING "course_offering_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_course_results' AND column_name = 'course_version_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_course_results ALTER COLUMN "course_version_id" TYPE bigint USING "course_version_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_course_results' AND column_name = 'recorded_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_course_results ALTER COLUMN "recorded_by" TYPE bigint USING "recorded_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_course_results' AND column_name = 'student_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_course_results ALTER COLUMN "student_id" TYPE bigint USING "student_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_program_assignments' AND column_name = 'assigned_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_program_assignments ALTER COLUMN "assigned_by" TYPE bigint USING "assigned_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_program_assignments' AND column_name = 'program_version_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_program_assignments ALTER COLUMN "program_version_track_id" TYPE bigint USING "program_version_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'student_program_assignments' AND column_name = 'student_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.student_program_assignments ALTER COLUMN "student_id" TYPE bigint USING "student_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'students' AND column_name = 'organizational_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.students ALTER COLUMN "organizational_unit_id" TYPE bigint USING "organizational_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'students' AND column_name = 'user_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.students ALTER COLUMN "user_id" TYPE bigint USING "user_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'system_settings' AND column_name = 'updated_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.system_settings ALTER COLUMN "updated_by" TYPE bigint USING "updated_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defense_levels' AND column_name = 'education_level_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defense_levels ALTER COLUMN "education_level_id" TYPE bigint USING "education_level_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defenses' AND column_name = 'assignment_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defenses ALTER COLUMN "assignment_id" TYPE bigint USING "assignment_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defenses' AND column_name = 'cancelled_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defenses ALTER COLUMN "cancelled_by" TYPE bigint USING "cancelled_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defenses' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defenses ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defenses' AND column_name = 'graded_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defenses ALTER COLUMN "graded_by" TYPE bigint USING "graded_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defenses' AND column_name = 'program_version_track_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defenses ALTER COLUMN "program_version_track_id" TYPE bigint USING "program_version_track_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defenses' AND column_name = 'student_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defenses ALTER COLUMN "student_id" TYPE bigint USING "student_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_defenses' AND column_name = 'topic_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_defenses ALTER COLUMN "topic_id" TYPE bigint USING "topic_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_supervisors' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_supervisors ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_supervisors' AND column_name = 'owning_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_supervisors ALTER COLUMN "owning_unit_id" TYPE bigint USING "owning_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_topics' AND column_name = 'assignment_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_topics ALTER COLUMN "assignment_id" TYPE bigint USING "assignment_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_topics' AND column_name = 'cancelled_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_topics ALTER COLUMN "cancelled_by" TYPE bigint USING "cancelled_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_topics' AND column_name = 'completed_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_topics ALTER COLUMN "completed_by" TYPE bigint USING "completed_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_topics' AND column_name = 'created_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_topics ALTER COLUMN "created_by" TYPE bigint USING "created_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_topics' AND column_name = 'reviewed_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_topics ALTER COLUMN "reviewed_by" TYPE bigint USING "reviewed_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'thesis_topics' AND column_name = 'supervisor_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.thesis_topics ALTER COLUMN "supervisor_id" TYPE bigint USING "supervisor_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'training_programs' AND column_name = 'education_level_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.training_programs ALTER COLUMN "education_level_id" TYPE bigint USING "education_level_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'training_programs' AND column_name = 'major_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.training_programs ALTER COLUMN "major_id" TYPE bigint USING "major_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'training_programs' AND column_name = 'managing_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.training_programs ALTER COLUMN "managing_unit_id" TYPE bigint USING "managing_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_roles' AND column_name = 'assigned_by' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.user_roles ALTER COLUMN "assigned_by" TYPE bigint USING "assigned_by"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_roles' AND column_name = 'role_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.user_roles ALTER COLUMN "role_id" TYPE bigint USING "role_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_roles' AND column_name = 'user_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.user_roles ALTER COLUMN "user_id" TYPE bigint USING "user_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_scopes' AND column_name = 'major_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.user_scopes ALTER COLUMN "major_id" TYPE bigint USING "major_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_scopes' AND column_name = 'organizational_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.user_scopes ALTER COLUMN "organizational_unit_id" TYPE bigint USING "organizational_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_scopes' AND column_name = 'program_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.user_scopes ALTER COLUMN "program_id" TYPE bigint USING "program_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_scopes' AND column_name = 'user_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.user_scopes ALTER COLUMN "user_id" TYPE bigint USING "user_id"::bigint;
+  END IF;
+END; $type_change$;
+
+DO $type_change$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'organizational_unit_id' AND data_type = 'numeric'
+  ) THEN
+    ALTER TABLE public.users ALTER COLUMN "organizational_unit_id" TYPE bigint USING "organizational_unit_id"::bigint;
+  END IF;
+END; $type_change$;
+
 CREATE OR REPLACE FUNCTION trg_admission_subscriptions_mysql_auto_update_fn() RETURNS trigger LANGUAGE plpgsql AS $auto_update$
 BEGIN
   IF (to_jsonb(NEW) - ARRAY['updated_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at']) THEN
