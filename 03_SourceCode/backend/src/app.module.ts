@@ -28,14 +28,19 @@ import { AdminModule } from "./modules/admin/admin.module";
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        type: "postgres",
-        url: configService.getOrThrow<string>("DATABASE_URL"),
-        ssl: { rejectUnauthorized: true },
-        extra: { max: Number(configService.get<string>("DB_POOL_SIZE") || 5), options: "-c timezone=UTC" },
-        autoLoadEntities: true,
-        synchronize: false,
-      }),
+      useFactory: (configService: ConfigService) => {
+        const ca = configService.get<string>("DATABASE_SSL_CA")?.replace(/\\n/g, "\n");
+        return {
+          type: "postgres",
+          url: configService.getOrThrow<string>("DATABASE_URL"),
+          // Supabase's sslmode=require encrypts traffic without validating the CA.
+          // Set DATABASE_SSL_CA to the Supabase root certificate to validate the server too.
+          ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false },
+          extra: { max: Number(configService.get<string>("DB_POOL_SIZE") || 5), options: "-c timezone=UTC" },
+          autoLoadEntities: true,
+          synchronize: false,
+        };
+      },
     }),
     IdentityModule,
     ExcelFormsModule,

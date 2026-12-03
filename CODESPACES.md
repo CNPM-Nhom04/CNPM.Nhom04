@@ -8,6 +8,8 @@ The app runtime uses Supabase PostgreSQL. The MariaDB service in `.devcontainer`
 2. In GitHub, open **Settings → Secrets and variables → Codespaces**, create a secret named `DATABASE_URL`, and paste the connection URI. Don't commit it or paste it into source files.
 3. Create a Codespace from this repository. On start, the development MariaDB source is initialized from the sample SQL and the secret is written to ignored backend/frontend `.env` files with owner-only permissions.
 
+The app always uses TLS for PostgreSQL connections. To validate the server certificate as well as encrypt traffic, download the database CA certificate in Supabase **Database Settings → SSL Configuration** and add it as the optional Codespaces secret `DATABASE_SSL_CA` in PEM format. Without that CA secret, the app uses TLS encryption in `sslmode=require` compatibility mode.
+
 If you add the secret after creating the Codespace, restart it so the lifecycle script can write the environment files.
 
 ## Import the sample database to an empty Supabase project
