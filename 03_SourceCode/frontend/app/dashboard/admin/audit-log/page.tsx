@@ -91,7 +91,7 @@ export default function AuditLogPage() {
   const filteredLogs = list.data;
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-4">
       <AdminFeedback error={list.error || exportError} retry={list.refresh} />
       {/* 1. Header tiêu đề */}
       <div className="bg-white px-6 py-5 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -155,7 +155,7 @@ export default function AuditLogPage() {
       {/* 3. Bảng nhật ký */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm table-fixed">
+          <table className="w-full min-w-[1000px] text-left border-collapse text-sm table-auto">
             <thead>
               <tr className="bg-slate-50/90 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
                 <th className="w-44 px-5 py-3.5">Thời Gian</th>
@@ -172,7 +172,7 @@ export default function AuditLogPage() {
                     key={log.id}
                     className="hover:bg-slate-50/80 transition-colors"
                   >
-                    <td className="px-5 py-4 text-xs font-semibold text-slate-600 truncate">
+                    <td className="px-5 py-4 text-xs font-semibold text-slate-600 whitespace-nowrap">
                       {new Date(log.thoiGian).toLocaleString("vi-VN", {
                         timeZone: "Asia/Ho_Chi_Minh",
                       })}
@@ -188,10 +188,10 @@ export default function AuditLogPage() {
                     <td className="px-5 py-4 text-center">
                       {getActionBadge(log.hanhDong)}
                     </td>
-                    <td className="px-5 py-4 text-slate-800 text-sm font-medium">
+                    <td className="px-5 py-4 text-slate-800 text-sm font-medium whitespace-normal break-words">
                       {log.moTa}
                     </td>
-                    <td className="px-5 py-4 text-xs font-mono text-slate-500 truncate">
+                    <td className="px-5 py-4 text-xs font-mono text-slate-500 whitespace-nowrap">
                       {log.diaChiIP}
                     </td>
                   </tr>

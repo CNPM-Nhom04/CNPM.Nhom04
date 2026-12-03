@@ -102,9 +102,9 @@ export class MysqlPortalRepository extends PortalRepository {
       const view = await this.viewer(manager, viewerId),
         scope = this.facultyFilter(view);
       const search = q.search || "",
-        level = q.levelId || "",
+        level = q.levelId || null,
         code = q.levelCode || "";
-      const where = ` WHERE ${PUBLIC_PROGRAM} ${scope.sql} AND (?='' OR p.education_level_id=?)
+      const where = ` WHERE ${PUBLIC_PROGRAM} ${scope.sql} AND (CAST(? AS BIGINT) IS NULL OR p.education_level_id=?)
         AND (?='' OR (?='MASTER' AND e.level_code='MASTER') OR (?='DOCTOR' AND e.level_code IN('DOCTOR','PHD')))
         AND (?='' OR LOCATE(?,v.program_name_snapshot)>0 OR LOCATE(?,p.program_code)>0 OR LOCATE(?,m.major_name)>0)`;
       const params = [

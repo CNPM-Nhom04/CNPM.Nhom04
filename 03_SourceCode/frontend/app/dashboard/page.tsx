@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { getSession } from "@/lib/server/session";
 import { AUTH_COOKIE, backendUrl } from "@/lib/server/backend";
-import { prisma } from "@/lib/db";
+import type { ReportSummary } from "@/lib/services/reportService";
 export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const { user } = await getSession();
@@ -20,30 +20,23 @@ export default async function DashboardPage() {
   let cards: { name: string; value: string | number }[] | null = null;
   try {
     const token = (await cookies()).get(AUTH_COOKIE)?.value;
-    const [response, term] = await Promise.all([
-      fetch(backendUrl("/bao-cao/thong-ke"), {
-        headers: { Authorization: "Bearer " + token },
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
-      }),
-      prisma.academic_terms.findFirst({
-        where: { status: "ACTIVE" },
-        orderBy: { id: "desc" },
-      }),
-    ]);
+    const response = await fetch(backendUrl("/bao-cao/thong-ke"), {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
     if (!response.ok) throw new Error("Summary unavailable");
-    const summary = await response.json();
+    const summary: ReportSummary = await response.json();
+    const activeCourses = Number(summary.tongHocPhan);
     cards = [
       { name: "CTĐT trong phạm vi của bạn", value: summary.tongChuongTrinh },
       {
         name: "Học phần đang hoạt động trong ngân hàng",
-        value: summary.tongHocPhan,
+        value: Number.isSafeInteger(activeCourses) ? activeCourses : "—",
       },
       {
         name: "Học kỳ hiện hành",
-        value: term
-          ? `${term.semester} / ${term.academic_year}`
-          : "Chưa có học kỳ hoạt động",
+        value: summary.hocKyHienHanh ?? "Chưa có học kỳ hoạt động",
       },
     ];
   } catch {

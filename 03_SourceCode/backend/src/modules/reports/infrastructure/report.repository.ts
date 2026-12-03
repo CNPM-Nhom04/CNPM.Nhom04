@@ -35,7 +35,7 @@ const BASE_QUERY = `
       JOIN program_version_tracks t ON t.id = a.program_version_track_id
       JOIN program_versions av ON av.id = t.program_version_id
       WHERE av.program_id = p.id AND a.assignment_status = 'ACTIVE'
-        AND (? IS NULL OR EXISTS(SELECT 1 FROM vw_user_student_access sa WHERE sa.user_id=? AND sa.student_id=a.student_id))
+        AND (CAST(? AS BIGINT) IS NULL OR EXISTS(SELECT 1 FROM vw_user_student_access sa WHERE sa.user_id=? AND sa.student_id=a.student_id))
     ) AS soHocVien
   FROM training_programs p
   JOIN education_levels e ON e.id = p.education_level_id
@@ -51,7 +51,7 @@ const BASE_QUERY = `
   WHERE p.deleted_at IS NULL AND (? = '' OR LOCATE(LOWER(?), LOWER(p.program_code)) > 0
     OR LOCATE(LOWER(?), LOWER(COALESCE(v.program_name_snapshot, p.program_name))) > 0)
     AND (? = 'ALL' OR e.level_code = ? OR e.level_name = ?)
-    AND (? IS NULL OR cs.program_id IS NOT NULL OR EXISTS (
+    AND (CAST(? AS BIGINT) IS NULL OR cs.program_id IS NOT NULL OR EXISTS (
       SELECT 1 FROM user_scopes s WHERE s.user_id=? AND (
         s.scope_type='GLOBAL'
         OR (s.scope_type='ORG_UNIT' AND EXISTS (SELECT 1 FROM organizational_unit_closure cl WHERE cl.ancestor_id=s.organizational_unit_id AND cl.descendant_id=p.managing_unit_id))
@@ -112,24 +112,22 @@ export class MysqlReportRepository implements ReportRepository {
       `
       SELECT COUNT(*) AS tongChuongTrinh,
         COALESCE(SUM(r.soHocVien), 0) AS tongHocVien,
-        (SELECT COUNT(*) FROM courses c WHERE c.status = 'ACTIVE'
-          AND (? IS NULL OR EXISTS(SELECT 1 FROM vw_user_course_access ca
-            WHERE ca.user_id=? AND ca.course_id=c.id))) AS tongHocPhan,
+        (SELECT COUNT(*) FROM courses c WHERE c.status = 'ACTIVE') AS "tongHocPhan",
         COALESCE(ROUND(100.0 * SUM(CASE WHEN r.status = 'PUBLISHED' THEN 1 ELSE 0 END)
-          / NULLIF(COUNT(*), 0), 1), 0) AS tyLeHoanThanh
+          / NULLIF(COUNT(*), 0), 1), 0) AS tyLeHoanThanh,
+        (SELECT CONCAT(t.semester, ' / ', t.academic_year)
+          FROM academic_terms t WHERE t.status = 'ACTIVE'
+          ORDER BY t.id DESC LIMIT 1) AS "hocKyHienHanh"
       FROM (${BASE_QUERY}) r
     `,
-      [
-        filter.actorId || null,
-        filter.actorId || null,
-        ...this.parameters(filter),
-      ],
+      this.parameters(filter),
     );
     return {
       tongChuongTrinh: Number(row.tongChuongTrinh),
       tongHocVien: Number(row.tongHocVien),
       tongHocPhan: Number(row.tongHocPhan),
       tyLeHoanThanh: Number(row.tyLeHoanThanh),
+      hocKyHienHanh: row.hocKyHienHanh ?? null,
     };
   }
 

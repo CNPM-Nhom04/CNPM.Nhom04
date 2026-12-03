@@ -26,22 +26,22 @@ export class GradeGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<GradeRequest>();
     const [user] = await this.db.query(
       `SELECT u.username,u.account_status,u.deleted_at,
-      (SELECT GROUP_CONCAT(DISTINCT r.role_code) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.status='ACTIVE') roleCodes,
+      (SELECT GROUP_CONCAT(DISTINCT r.role_code) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.status='ACTIVE') AS role_codes,
       (SELECT GROUP_CONCAT(DISTINCT p.permission_code) FROM user_roles ur JOIN roles r ON r.id=ur.role_id
        JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id
-       WHERE ur.user_id=u.id AND r.status='ACTIVE') permissionCodes FROM users u WHERE u.id=?`,
+       WHERE ur.user_id=u.id AND r.status='ACTIVE') AS permission_codes FROM users u WHERE u.id=?`,
       [request.user?.userId || "0"],
     );
     if (!user || user.deleted_at || user.account_status !== "ACTIVE")
       throw new UnauthorizedException("Tài khoản không còn hoạt động.");
-    const permissions = (user.permissionCodes || "").split(",");
+    const permissions = (user.permission_codes || "").split(",");
     if (!permissions.includes("GRADE_READ"))
       throw new ForbiddenException(
         "Bạn chưa được cấp quyền xem điểm học phần.",
       );
     const canManage =
       permissions.includes("GRADE_MANAGE") &&
-      (user.roleCodes || "").split(",").includes("TRAINING_OFFICER");
+      (user.role_codes || "").split(",").includes("TRAINING_OFFICER");
     const required = this.reflector.get<string>(
       "gradePermission",
       context.getHandler(),

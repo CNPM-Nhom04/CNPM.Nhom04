@@ -6,7 +6,7 @@ const ctx = {
 } as ExecutionContext;
 describe("Bulk account authority", () => {
   it("requires an active Admin and all three explicit permissions", async () => {
-    for (const patch of [{ isAdmin: "0" }, { permissionCount: "2" }]) {
+    for (const patch of [{ is_admin: "0" }, { permission_count: "2" }]) {
       const db = {
         query: jest
           .fn()
@@ -14,8 +14,8 @@ describe("Bulk account authority", () => {
             {
               account_status: "ACTIVE",
               deleted_at: null,
-              isAdmin: "1",
-              permissionCount: "3",
+              is_admin: "1",
+              permission_count: "3",
               ...patch,
             },
           ]),
@@ -29,7 +29,7 @@ describe("Bulk account authority", () => {
     const query = jest
       .fn()
       .mockResolvedValue([
-        { account_status: "ACTIVE", isAdmin: 1, permissionCount: 3 },
+        { account_status: "ACTIVE", is_admin: 1, permission_count: 3 },
       ]);
     expect(
       await new StudentAccountsGuard({
@@ -37,7 +37,7 @@ describe("Bulk account authority", () => {
       } as unknown as DataSource).canActivate(ctx),
     ).toBe(true);
     query.mockResolvedValue([
-      { account_status: "DISABLED", isAdmin: 1, permissionCount: 3 },
+      { account_status: "DISABLED", is_admin: 1, permission_count: 3 },
     ]);
     await expect(
       new StudentAccountsGuard({ query } as unknown as DataSource).canActivate(

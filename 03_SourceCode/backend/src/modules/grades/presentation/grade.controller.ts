@@ -208,12 +208,6 @@ export class GradeController {
   @Get("lop-hoc") classes(@Query() q: GradeQueryDto, @Req() r: GradeRequest) {
     return this.service.classes(q, r.gradeActor);
   }
-  @Get("dang-ky") registrations(
-    @Query() q: GradeQueryDto,
-    @Req() r: GradeRequest,
-  ) {
-    return this.service.registrations(q, r.gradeActor);
-  }
   @Get("lop-hoc/:id/quy-tac") policy(
     @Param("id") id: string,
     @Req() r: GradeRequest,

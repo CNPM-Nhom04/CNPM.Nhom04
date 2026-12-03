@@ -4,6 +4,16 @@ import { AUTH_COOKIE, backendUrl, upstreamError } from "@/lib/server/backend";
 
 export async function POST(request: NextRequest) {
   if (!hasTrustedOrigin(request)) {
+    console.warn(
+      "[auth/login] Rejected untrusted origin",
+      JSON.stringify({
+        origin: request.headers.get("origin"),
+        requestOrigin: request.nextUrl.origin,
+        host: request.headers.get("host"),
+        appOrigin: process.env.APP_ORIGIN,
+        trustedOrigins: process.env.TRUSTED_ORIGINS,
+      }),
+    );
     return NextResponse.json(
       { message: "Yêu cầu không hợp lệ." },
       { status: 403 },

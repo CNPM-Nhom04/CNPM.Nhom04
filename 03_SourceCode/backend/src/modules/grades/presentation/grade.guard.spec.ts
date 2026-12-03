@@ -12,8 +12,8 @@ describe("grade role boundary", () => {
             username: "test",
             account_status: "ACTIVE",
             deleted_at: null,
-            roleCodes: roles,
-            permissionCodes: permissions,
+            role_codes: roles,
+            permission_codes: permissions,
           },
         ]),
     };

@@ -26,7 +26,7 @@ export default function Header() {
     }
   }
   return (
-    <header className="min-h-16 bg-white border-b border-slate-200 px-8 py-3 flex items-center justify-between sticky top-0 z-10">
+    <header className="min-h-16 bg-white border-b border-slate-200 px-4 sm:px-5 lg:px-6 py-3 flex items-center justify-between sticky top-0 z-10">
       <div>
         <h1 className="text-base font-semibold text-slate-800">
           Hệ thống Quản lý Đào tạo Sau Đại học

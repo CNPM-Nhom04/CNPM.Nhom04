@@ -162,7 +162,7 @@ export default function StudentClassesPage() {
     }
   }
   return (
-    <div className="space-y-5 pb-16 text-slate-950">
+    <div className="space-y-5 pb-4 text-slate-950">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6">
         <div>
           <h1 className="text-xl font-bold">Lớp & Tài khoản học viên</h1>

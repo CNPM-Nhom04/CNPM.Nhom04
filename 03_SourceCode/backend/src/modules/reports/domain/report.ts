@@ -21,6 +21,7 @@ export interface ReportSummary {
   tongHocVien: number;
   tongHocPhan: number;
   tyLeHoanThanh: number;
+  hocKyHienHanh: string | null;
 }
 export const REPORT_REPOSITORY = Symbol("REPORT_REPOSITORY");
 export interface ReportRepository {

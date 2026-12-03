@@ -173,7 +173,7 @@ export default function ProgramBuilderPage() {
     setVersion((value) => value + 1);
   }
   return (
-    <div className="space-y-4 pb-16">
+    <div className="space-y-4 pb-4">
       <ProgramFeedback error={error} message={message} retry={reload} />
       <div className="bg-white p-5 rounded-xl border flex flex-wrap justify-between items-center gap-4">
         <div>

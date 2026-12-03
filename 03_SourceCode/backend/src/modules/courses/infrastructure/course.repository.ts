@@ -48,11 +48,11 @@ export class MysqlCourseRepository extends CourseRepository {
   async list(query: CourseQuery, actor: CourseActor, all = false) {
     const search = query.search || "",
       status = query.status || "ALL",
-      unit = query.unitId || "";
+      unit = query.unitId || null;
     const where =
       " WHERE " +
       SCOPE +
-      ` AND (?='ALL' OR c.status=?) AND (?='' OR c.owning_unit_id=?)
+      ` AND (?='ALL' OR c.status=?) AND (CAST(? AS BIGINT) IS NULL OR c.owning_unit_id=?)
       AND (?='' OR LOCATE(?,c.course_code)>0 OR EXISTS(SELECT 1 FROM course_versions sv WHERE sv.course_id=c.id AND (LOCATE(?,sv.course_name)>0 OR LOCATE(?,sv.english_name)>0)))`;
     const params = [
       actor.id,

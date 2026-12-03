@@ -49,11 +49,12 @@ export interface UserInput {
   vaiTro: UserRole;
   trangThai: boolean;
 }
-export interface UserItem extends UserInput {
+export interface UserItem extends Omit<UserInput, "vaiTro"> {
   id: string;
   username: string;
   donVi: string;
   accountStatus: string;
+  vaiTro: UserRole | null;
   scopeSummary?: string;
 }
 export interface CategoryInput {

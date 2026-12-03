@@ -36,6 +36,7 @@ services:
       <<: *app_env
       BACKEND_API_URL: http://backend:3002
       APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN to the public HTTPS origin}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
       - "127.0.0.1:3000:3000"

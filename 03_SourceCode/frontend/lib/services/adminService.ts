@@ -17,7 +17,7 @@ export interface AdminUser {
   email: string;
   donViId: string;
   donVi: string;
-  vaiTro: UserRole;
+  vaiTro: UserRole | null;
   trangThai: boolean;
   accountStatus: string;
   scopeSummary?: string;

@@ -27,13 +27,13 @@ export class CourseGuard implements CanActivate {
       `SELECT u.username,u.account_status,u.deleted_at,
       (SELECT GROUP_CONCAT(DISTINCT p.permission_code) FROM user_roles ur JOIN roles r ON r.id=ur.role_id
       JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id
-      WHERE ur.user_id=u.id AND r.status='ACTIVE') permissionCodes
+      WHERE ur.user_id=u.id AND r.status='ACTIVE') AS permission_codes
       FROM users u WHERE u.id=?`,
       [request.user?.userId || "0"],
     );
     if (!user || user.deleted_at || user.account_status !== "ACTIVE")
       throw new UnauthorizedException("Tài khoản không còn hoạt động.");
-    const permissions = String(user.permissionCodes || "").split(",");
+    const permissions = String(user.permission_codes || "").split(",");
     const canManage = permissions.includes("CATALOG_MANAGE");
     if (
       !permissions.includes("CATALOG_READ") ||

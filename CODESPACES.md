@@ -6,11 +6,11 @@ The app runtime uses Supabase PostgreSQL. The MariaDB service in `.devcontainer`
 
 1. In Supabase, open **Connect** and copy the **Session pooler** PostgreSQL URI. Codespaces may be IPv4-only; Supabase documents the session pooler as its IPv4 connection option. Use the database password in this URI, not the Supabase `anon` or `service_role` API key.
 2. In GitHub, open **Settings → Secrets and variables → Codespaces**, create a secret named `DATABASE_URL`, and paste the connection URI. Don't commit it or paste it into source files.
-3. Create a Codespace from this repository. On start, the development MariaDB source is initialized from the sample SQL and the secret is written to ignored backend/frontend `.env` files with owner-only permissions.
+3. Create or restart the Codespace after adding secrets. On start, the development MariaDB source is initialized from the sample SQL, and `DATABASE_URL` plus the exact forwarded port **3000** origin are written to ignored backend/frontend `.env` files with owner-only permissions. The origin is derived from `CODESPACE_NAME`; the exact `http://localhost:3000` origin is also allowed for local previews. Set the optional `TRUSTED_ORIGINS` secret only to override the forwarded origin or add multiple exact origins, comma-separated without wildcards.
 
 The app always uses TLS for PostgreSQL connections. To validate the server certificate as well as encrypt traffic, download the database CA certificate in Supabase **Database Settings → SSL Configuration** and add it as the optional Codespaces secret `DATABASE_SSL_CA` in PEM format. Without that CA secret, the app uses TLS encryption in `sslmode=require` compatibility mode.
 
-If you add the secret after creating the Codespace, restart it so the lifecycle script can write the environment files.
+If you add or change a secret after creating the Codespace, restart it so the lifecycle script can write the environment files. Restart the frontend development server after the environment files change so Next.js loads the updated values.
 
 ## Import the sample database to an empty Supabase project
 

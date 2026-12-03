@@ -16,6 +16,7 @@ describe("Reports HTTP", () => {
       tongHocVien: 0,
       tongHocPhan: 24,
       tyLeHoanThanh: 0,
+      hocKyHienHanh: null,
     }),
     getDegrees: jest
       .fn()

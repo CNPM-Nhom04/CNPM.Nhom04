@@ -96,7 +96,6 @@ export abstract class GradeRepository {
   abstract list(q: GradeQuery, a: GradeActor): Promise<any>;
   abstract detail(id: string, a: GradeActor): Promise<any>;
   abstract classes(q: GradeQuery, a: GradeActor): Promise<any>;
-  abstract registrations(q: GradeQuery, a: GradeActor): Promise<any>;
   abstract policy(id: string, a: GradeActor): Promise<any>;
   abstract savePolicy(
     id: string,

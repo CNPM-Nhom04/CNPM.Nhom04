@@ -164,7 +164,7 @@ export default function MajorsPage() {
   const locked = !!editing?.identityLocked;
   const rows = loading || error ? [] : data?.data || [];
   return (
-    <div className="space-y-6 pb-16 text-slate-950">
+    <div className="space-y-6 pb-4 text-slate-950">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold">
