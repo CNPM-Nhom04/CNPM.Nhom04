@@ -1,4 +1,7 @@
-import { mysqlSqlToPostgres } from "./postgres-compat";
+import {
+  mysqlSqlToPostgres,
+  restoreCamelCaseResultKeys,
+} from "./postgres-compat";
 
 describe("mysqlSqlToPostgres", () => {
   it("converts positional parameters and expands IN arrays", () => {
@@ -44,6 +47,46 @@ describe("mysqlSqlToPostgres", () => {
     });
   });
 
+  it("restores camelCase result keys without changing SQL alias semantics", () => {
+    expect(
+      mysqlSqlToPostgres(
+        "SELECT CAST(u.id AS CHAR) unitId,u.unit_name AS unitName,u.status status_code FROM units u",
+      ),
+    ).toEqual({
+      sql: "SELECT CAST(u.id AS TEXT) unitId,u.unit_name AS unitName,u.status status_code FROM units u",
+      params: [],
+    });
+    expect(
+      restoreCamelCaseResultKeys(
+        "SELECT CAST(u.id AS CHAR) unitId,u.unit_name AS unitName,u.status status_code FROM units u",
+        [{ unitid: "1", unitname: "Khoa", status_code: "ACTIVE" }],
+      ),
+    ).toEqual([
+      { unitId: "1", unitName: "Khoa", status_code: "ACTIVE" },
+    ]);
+  });
+
+  it("restores aliases in nested and SELECT-without-FROM queries", () => {
+    const query =
+      "SELECT (SELECT COUNT(*) AS innerCount FROM users) totalUsers, u.name AS unitName FROM units u UNION SELECT 1 AS currentValue";
+    expect(
+      mysqlSqlToPostgres(query),
+    ).toEqual({
+      sql: query,
+      params: [],
+    });
+    expect(
+      restoreCamelCaseResultKeys(query, [
+        { totalusers: "3", unitname: "Khoa" },
+      ]),
+    ).toEqual([{ totalUsers: "3", unitName: "Khoa" }]);
+    expect(
+      restoreCamelCaseResultKeys("SELECT 1 AS currentValue", [
+        { currentvalue: 1 },
+      ]),
+    ).toEqual([{ currentValue: 1 }]);
+  });
+
   it("converts MySQL date arithmetic and boolean checks", () => {
     expect(
       mysqlSqlToPostgres(
@@ -53,6 +96,39 @@ describe("mysqlSqlToPostgres", () => {
     ).toEqual({
       sql: "UPDATE student_course_results SET passed_at=(CASE WHEN $1 IS TRUE THEN CURRENT_TIMESTAMP ELSE (CAST($2 AS TIMESTAMP) - INTERVAL '7 hours') END) WHERE id=$3 AND must_change_password IS FALSE",
       params: [true, "2026-12-02 10:00:00", 9],
+    });
+
+  });
+
+  it("keeps explicit types on nullable date parameters", () => {
+    expect(
+      mysqlSqlToPostgres(
+        "UPDATE student_course_results SET passed_at=IF(CAST(? AS DATETIME) IS NULL,NULL,DATE_SUB(CAST(? AS DATETIME),INTERVAL 7 HOUR)) WHERE id=?",
+        [null, null, "9"],
+      ),
+    ).toEqual({
+      sql: "UPDATE student_course_results SET passed_at=(CASE WHEN CAST($1 AS TIMESTAMP) IS NULL THEN NULL ELSE (CAST($2 AS TIMESTAMP) - INTERVAL '7 hours') END) WHERE id=$3",
+      params: [null, null, "9"],
+    });
+  });
+
+  it("converts TIMESTAMPADD used by session validation and reset-token throttling", () => {
+    expect(
+      mysqlSqlToPostgres(
+        "UPDATE auth_sessions SET last_seen_at=UTC_TIMESTAMP(6) WHERE id=? AND user_id=? AND revoked_at IS NULL AND expires_at>UTC_TIMESTAMP(6) AND last_seen_at>TIMESTAMPADD(MINUTE,-timeout_minutes,UTC_TIMESTAMP(6))",
+        ["session-id", "user-id"],
+      ),
+    ).toEqual({
+      sql: "UPDATE auth_sessions SET last_seen_at=CURRENT_TIMESTAMP WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP AND last_seen_at>(CURRENT_TIMESTAMP + (-timeout_minutes * INTERVAL '1 minute'))",
+      params: ["session-id", "user-id"],
+    });
+    expect(
+      mysqlSqlToPostgres(
+        "SELECT id FROM password_reset_tokens WHERE created_at>TIMESTAMPADD(SECOND,-60,UTC_TIMESTAMP(6))",
+      ),
+    ).toEqual({
+      sql: "SELECT id FROM password_reset_tokens WHERE created_at>(CURRENT_TIMESTAMP + (-60 * INTERVAL '1 second'))",
+      params: [],
     });
   });
 

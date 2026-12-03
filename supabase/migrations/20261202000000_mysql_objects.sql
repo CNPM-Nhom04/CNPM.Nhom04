@@ -5489,7 +5489,7 @@ BEGIN
     SELECT 1 FROM pg_constraint
     WHERE conname = 'chk_grad_evidence_expiry' AND conrelid = 'public.graduation_evidence'::regclass
   ) THEN
-    ALTER TABLE public.graduation_evidence ADD CONSTRAINT chk_grad_evidence_expiry CHECK ("language_no_expiry" in (0,1) and ("language_no_expiry" = 0 or "language_valid_until" is null));
+    ALTER TABLE public.graduation_evidence ADD CONSTRAINT chk_grad_evidence_expiry CHECK ("language_no_expiry" in (false,true) and ("language_no_expiry" is false or "language_valid_until" is null));
   END IF;
 END; $constraint$;
 
@@ -5509,7 +5509,7 @@ BEGIN
     SELECT 1 FROM pg_constraint
     WHERE conname = 'chk_grad_evidence_met' AND conrelid = 'public.graduation_evidence'::regclass
   ) THEN
-    ALTER TABLE public.graduation_evidence ADD CONSTRAINT chk_grad_evidence_met CHECK ("language_state" <> 'MET' or "language_no_expiry" = 1 or "language_valid_until" is not null);
+    ALTER TABLE public.graduation_evidence ADD CONSTRAINT chk_grad_evidence_met CHECK ("language_state" <> 'MET' or "language_no_expiry" is true or "language_valid_until" is not null);
   END IF;
 END; $constraint$;
 
@@ -5539,7 +5539,7 @@ BEGIN
     SELECT 1 FROM pg_constraint
     WHERE conname = 'chk_grad_policy_flags' AND conrelid = 'public.graduation_policies'::regclass
   ) THEN
-    ALTER TABLE public.graduation_policies ADD CONSTRAINT chk_grad_policy_flags CHECK ("require_gpa" in (0,1) and "require_language" in (0,1) and "require_defense" in (0,1));
+    ALTER TABLE public.graduation_policies ADD CONSTRAINT chk_grad_policy_flags CHECK ("require_gpa" in (false,true) and "require_language" in (false,true) and "require_defense" in (false,true));
   END IF;
 END; $constraint$;
 
@@ -5549,7 +5549,7 @@ BEGIN
     SELECT 1 FROM pg_constraint
     WHERE conname = 'chk_grad_policy_gpa' AND conrelid = 'public.graduation_policies'::regclass
   ) THEN
-    ALTER TABLE public.graduation_policies ADD CONSTRAINT chk_grad_policy_gpa CHECK ("require_gpa" = 1 and "minimum_gpa" is not null and "minimum_gpa" > 0 and "minimum_gpa" <= 10 or "require_gpa" = 0 and "minimum_gpa" is null);
+    ALTER TABLE public.graduation_policies ADD CONSTRAINT chk_grad_policy_gpa CHECK ("require_gpa" is true and "minimum_gpa" is not null and "minimum_gpa" > 0 and "minimum_gpa" <= 10 or "require_gpa" is false and "minimum_gpa" is null);
   END IF;
 END; $constraint$;
 
@@ -5559,7 +5559,7 @@ BEGIN
     SELECT 1 FROM pg_constraint
     WHERE conname = 'chk_grad_policy_language' AND conrelid = 'public.graduation_policies'::regclass
   ) THEN
-    ALTER TABLE public.graduation_policies ADD CONSTRAINT chk_grad_policy_language CHECK ("require_language" = 0 or "language_rule" is not null and char_length(trim("language_rule")) > 0);
+    ALTER TABLE public.graduation_policies ADD CONSTRAINT chk_grad_policy_language CHECK ("require_language" is false or "language_rule" is not null and char_length(trim("language_rule")) > 0);
   END IF;
 END; $constraint$;
 
@@ -5659,7 +5659,7 @@ BEGIN
     SELECT 1 FROM pg_constraint
     WHERE conname = 'chk_notifications_read_state' AND conrelid = 'public.notifications'::regclass
   ) THEN
-    ALTER TABLE public.notifications ADD CONSTRAINT chk_notifications_read_state CHECK ("is_read" = 0 and "read_at" is null or "is_read" = 1);
+    ALTER TABLE public.notifications ADD CONSTRAINT chk_notifications_read_state CHECK ("is_read" is false and "read_at" is null or "is_read" is true);
   END IF;
 END; $constraint$;
 

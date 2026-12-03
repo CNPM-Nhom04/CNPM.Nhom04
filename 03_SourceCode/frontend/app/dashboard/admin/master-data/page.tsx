@@ -95,7 +95,7 @@ export default function MasterDataPage() {
     setIsModalOpen(true);
   };
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-4">
       <AdminFeedback
         error={list.error || (!isModalOpen ? mutationError : null)}
         message={message}
@@ -150,7 +150,7 @@ export default function MasterDataPage() {
       {/* 3. Bảng dữ liệu danh mục */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm table-fixed">
+          <table className="w-full min-w-[1100px] text-left border-collapse text-sm table-auto">
             <thead>
               <tr className="bg-slate-50/90 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
                 <th className="w-32 px-5 py-3.5">Mã Danh Mục</th>
@@ -168,7 +168,7 @@ export default function MasterDataPage() {
                     key={item.id}
                     className="hover:bg-slate-50/80 transition-colors"
                   >
-                    <td className="px-5 py-4 font-bold text-blue-600 truncate">
+                    <td className="px-5 py-4 font-bold text-blue-600 break-words">
                       {item.maDanhMuc}
                     </td>
                     <td className="px-5 py-4 font-semibold text-slate-900 whitespace-normal break-words">
@@ -177,7 +177,7 @@ export default function MasterDataPage() {
                     <td className="px-5 py-4 text-center">
                       {getCategoryLabel(item.loaiDanhMuc)}
                     </td>
-                    <td className="px-5 py-4 text-slate-600 text-xs truncate font-medium">
+                    <td className="px-5 py-4 text-slate-600 text-xs font-medium whitespace-normal break-words">
                       {item.moTa}
                     </td>
                     <td className="px-5 py-4 text-center">

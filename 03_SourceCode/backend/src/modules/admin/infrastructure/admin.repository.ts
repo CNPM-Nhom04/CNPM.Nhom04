@@ -70,7 +70,14 @@ const USER_SELECT = `
       WHERE s.user_id=u.id) AS scopeSummary,
     (SELECT r.role_code FROM user_roles ur JOIN roles r ON r.id = ur.role_id
       WHERE ur.user_id = u.id AND r.status = 'ACTIVE'
-      ORDER BY CASE WHEN r.role_code IN ('ADMIN','TRAINING_OFFICER','APPROVER','LECTURER','STUDENT') THEN FIELD(r.role_code, 'ADMIN','TRAINING_OFFICER','APPROVER','LECTURER','STUDENT') ELSE 99 END, r.id LIMIT 1) AS roleCode
+      ORDER BY CASE r.role_code
+        WHEN 'ADMIN' THEN 1
+        WHEN 'TRAINING_OFFICER' THEN 2
+        WHEN 'APPROVER' THEN 3
+        WHEN 'LECTURER' THEN 4
+        WHEN 'STUDENT' THEN 5
+        ELSE 99
+      END, r.id LIMIT 1) AS role_code
   FROM users u LEFT JOIN organizational_units o ON o.id = u.organizational_unit_id
 `;
 const CATEGORY_SELECT = Object.entries(CATEGORIES)
@@ -155,9 +162,9 @@ export class MysqlAdminRepository extends AdminRepository {
   async listMajors(query: MajorQuery): Promise<PageResult<MajorItem>> {
     const search = query.searchTerm || "",
       status = query.status || "ALL",
-      unit = query.unitId || "";
+      unit = query.unitId || null;
     const where =
-      " WHERE (?='' OR LOCATE(?,m.major_code)>0 OR LOCATE(?,m.major_name)>0 OR LOCATE(?,u.unit_name)>0) AND (?='ALL' OR m.status=?) AND (?='' OR m.organizational_unit_id=?)";
+      " WHERE (?='' OR LOCATE(?,m.major_code)>0 OR LOCATE(?,m.major_name)>0 OR LOCATE(?,u.unit_name)>0) AND (?='ALL' OR m.status=?) AND (CAST(? AS BIGINT) IS NULL OR m.organizational_unit_id=?)";
     const args = [search, search, search, search, status, status, unit, unit];
     const rows = await this.dataSource.query(
       MAJOR_SELECT + where + " ORDER BY m.major_code,m.id LIMIT ? OFFSET ?",
@@ -518,7 +525,8 @@ export class MysqlAdminRepository extends AdminRepository {
       email: row.email,
       donViId: row.donViId == null ? "" : String(row.donViId),
       donVi: row.donVi,
-      vaiTro: (ROLE_ALIASES[row.roleCode] || "HOC_VIEN") as UserRole,
+      vaiTro:
+        (ROLE_ALIASES[row.role_code] as UserRole | undefined) ?? null,
       trangThai: row.accountStatus === "ACTIVE",
       accountStatus: row.accountStatus,
       scopeSummary: row.scopeSummary || "Chưa cấp phạm vi",

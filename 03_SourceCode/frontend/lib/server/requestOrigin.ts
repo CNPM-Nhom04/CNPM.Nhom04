@@ -38,6 +38,7 @@ export function hasTrustedOrigin(
       .flatMap((value) => value.split(","))
       .some((value) => originOf(value.trim()) === origin);
   }
+  if (process.env.NODE_ENV === "production") return false;
   if (origin === originOf(request.nextUrl.origin)) return true;
   // Next.js can normalize 127.0.0.1 to localhost internally. Only direct
   // loopback hosts get this fallback; forwarded hosts/protocols are not trusted.

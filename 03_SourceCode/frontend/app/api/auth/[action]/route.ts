@@ -92,8 +92,8 @@ async function proxy(request: NextRequest, context: Context) {
         : {
             message:
               upstream.status < 500 || upstream.status === 503
-                ? payload?.message || upstreamError(status)
-                : upstreamError(status),
+                ? payload?.message || upstreamError(upstream.status)
+                : upstreamError(upstream.status),
           },
       { status, headers: { "Cache-Control": "no-store" } },
     );

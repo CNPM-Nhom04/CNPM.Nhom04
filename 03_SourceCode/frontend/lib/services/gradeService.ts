@@ -17,21 +17,6 @@ export interface Offering {
   academicYear: string;
   semester: string;
 }
-export interface Registration {
-  id: string;
-  studentId: string;
-  studentCode: string;
-  studentName: string;
-  offeringId: string;
-  classCode: string;
-  classStatus: string;
-  courseId: string;
-  courseVersionId: string;
-  courseCode: string;
-  courseName: string;
-  courseVersionNo: number;
-  unitName: string;
-}
 export interface GradePolicy {
   id: string;
   offeringId: string;
@@ -170,11 +155,6 @@ export const gradeService = {
     request<Page<Offering>>("/lop-hoc" + qs({ searchTerm, page, limit: 20 }), {
       signal,
     }),
-  registrations: (searchTerm: string, page: number, signal?: AbortSignal) =>
-    request<Page<Registration>>(
-      "/dang-ky" + qs({ searchTerm, page, limit: 20 }),
-      { signal },
-    ),
   policy: (id: string, signal?: AbortSignal) =>
     request<PolicyResponse>("/lop-hoc/" + encodeURIComponent(id) + "/quy-tac", {
       signal,

@@ -18,7 +18,7 @@ describe("AdminGuard", () => {
         username: "student",
         account_status: "ACTIVE",
         deleted_at: null,
-        isAdmin: 0,
+        is_admin: 0,
       },
     ]);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
@@ -28,8 +28,8 @@ describe("AdminGuard", () => {
   it("rejects missing and disabled accounts", async () => {
     for (const rows of [
       [],
-      [{ account_status: "DISABLED", isAdmin: 1 }],
-      [{ account_status: "ACTIVE", deleted_at: new Date(), isAdmin: 1 }],
+      [{ account_status: "DISABLED", is_admin: 1 }],
+      [{ account_status: "ACTIVE", deleted_at: new Date(), is_admin: 1 }],
     ]) {
       query.mockResolvedValue(rows);
       await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
@@ -50,8 +50,8 @@ describe("AdminGuard", () => {
         username: "admin",
         account_status: "ACTIVE",
         deleted_at: null,
-        isAdmin: 1,
-        hasPermission: 0,
+        is_admin: 1,
+        has_permission: 0,
       },
     ]);
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
@@ -65,11 +65,13 @@ describe("AdminGuard", () => {
         username: "actual-admin",
         account_status: "ACTIVE",
         deleted_at: null,
-        isAdmin: 1,
-        hasPermission: 1,
+        is_admin: 1,
+        has_permission: 1,
       },
     ]);
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(request.user.username).toBe("actual-admin");
+    expect(query.mock.calls.at(-1)[0]).toContain("AS is_admin");
+    expect(query.mock.calls.at(-1)[0]).toContain("AS has_permission");
   });
 });

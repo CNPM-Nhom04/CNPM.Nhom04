@@ -130,22 +130,22 @@ export class MysqlGraduationRepository extends GraduationRepository {
     limit?: number,
   ) {
     const search = filter.searchTerm || "",
-      level = filter.educationLevelId || "",
+      level = filter.educationLevelId || null,
       state = filter.assignmentStatus || "ALL";
     return m.query(
       SELECT +
-        ` WHERE ${SCOPE} AND (?='' OR a.id=?) AND (?='' OR a.id>?)
-   AND (?='' OR l.id=?) AND (?='ALL' OR a.assignment_status=?)
+        ` WHERE ${SCOPE} AND (CAST(? AS BIGINT) IS NULL OR a.id=?) AND (CAST(? AS BIGINT) IS NULL OR a.id>?)
+   AND (CAST(? AS BIGINT) IS NULL OR l.id=?) AND (?='ALL' OR a.assignment_status=?)
    AND (?='' OR LOCATE(?,s.student_code)>0 OR LOCATE(?,s.full_name)>0 OR LOCATE(?,p.program_code)>0 OR LOCATE(?,v.program_name_snapshot)>0)
    ORDER BY a.id` +
         (limit ? " LIMIT ?" : ""),
       [
         actor.id,
         actor.id,
-        id || "",
-        id || "",
-        afterId || "",
-        afterId || "",
+        id || null,
+        id || null,
+        afterId || null,
+        afterId || null,
         level,
         level,
         state,
@@ -407,7 +407,7 @@ export class MysqlGraduationRepository extends GraduationRepository {
       const levels = await m.query(
         "SELECT DISTINCT CAST(l.id AS CHAR) id,l.level_name name" +
           FROM +
-          ` WHERE ${SCOPE} ORDER BY l.id`,
+          ` WHERE ${SCOPE} ORDER BY name, id`,
         [actor.id, actor.id],
       );
       const tracks = await m.query(

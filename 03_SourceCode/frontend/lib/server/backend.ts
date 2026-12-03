@@ -15,6 +15,10 @@ export function upstreamError(status: number) {
   if (status === 404) return "Không tìm thấy chức năng.";
   if (status === 400) return "Thông tin gửi lên không hợp lệ.";
   if (status === 429) return "Có quá nhiều yêu cầu. Vui lòng thử lại sau.";
+  if (status >= 500 && status !== 502)
+    return "Backend gặp lỗi khi xử lý dữ liệu. Vui lòng thử lại sau.";
+  if (status === 502)
+    return "Không thể kết nối dịch vụ backend. Vui lòng thử lại.";
   return "Không thể kết nối dịch vụ. Vui lòng thử lại.";
 }
  

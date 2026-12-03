@@ -28,7 +28,7 @@ describe("ProgramGuard", () => {
       {
         username: "admin",
         account_status: "ACTIVE",
-        permissionCodes: "PROGRAM_READ",
+        permission_codes: "PROGRAM_READ",
       },
     ]);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
@@ -40,7 +40,7 @@ describe("ProgramGuard", () => {
       {
         username: "officer",
         account_status: "DISABLED",
-        permissionCodes: "PROGRAM_EDIT",
+        permission_codes: "PROGRAM_EDIT",
       },
     ]);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
@@ -53,7 +53,8 @@ describe("ProgramGuard", () => {
       {
         username: "reviewer",
         account_status: "ACTIVE",
-        permissionCodes: "PROGRAM_READ,PROGRAM_APPROVE",
+        permission_codes: "PROGRAM_READ,PROGRAM_APPROVE",
+        can_create_program: true,
       },
     ]);
     await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -61,6 +62,7 @@ describe("ProgramGuard", () => {
       expect.objectContaining({
         username: "reviewer",
         permissions: ["PROGRAM_READ", "PROGRAM_APPROVE"],
+        canCreateProgram: true,
       }),
     );
   });

@@ -79,6 +79,158 @@ function splitTopLevel(input: string, delimiter: string): string[] {
   return parts;
 }
 
+function camelCaseAlias(item: string): string | undefined {
+  const expression = item.trim();
+  const isCamelCase = (alias: string) =>
+    /^[a-z][A-Za-z0-9_$]*$/.test(alias) && /[a-z][A-Z]/.test(alias);
+
+  const explicit = /^(.*?)(\s+AS\s+)([A-Za-z_][A-Za-z0-9_$]*)$/i.exec(
+    expression,
+  );
+  if (explicit && isCamelCase(explicit[3])) {
+    return explicit[3];
+  }
+
+  const implicit = /^(.*\S)(\s+)([A-Za-z_][A-Za-z0-9_$]*)$/.exec(expression);
+  if (implicit && isCamelCase(implicit[3])) {
+    return implicit[3];
+  }
+  return undefined;
+}
+
+function camelCaseSelectAliases(sql: string): string[] {
+  const ranges: Array<{ start: number; end: number }> = [];
+  const pendingSelects = new Map<number, number>();
+  let depth = 0;
+  let quote: "'" | '"' | "`" | null = null;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = 0; index < sql.length; ) {
+    const char = sql[index];
+    const next = sql[index + 1];
+    if (lineComment) {
+      if (char === "\n") lineComment = false;
+      index++;
+      continue;
+    }
+    if (blockComment) {
+      if (char === "*" && next === "/") {
+        blockComment = false;
+        index += 2;
+      } else {
+        index++;
+      }
+      continue;
+    }
+    if (quote) {
+      if (char === quote && next === quote) {
+        index += 2;
+      } else if (char === quote && sql[index - 1] !== "\\") {
+        quote = null;
+        index++;
+      } else {
+        index++;
+      }
+      continue;
+    }
+    if (char === "-" && next === "-") {
+      lineComment = true;
+      index += 2;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      blockComment = true;
+      index += 2;
+      continue;
+    }
+    if (char === "'" || char === '"' || char === "`") {
+      quote = char;
+      index++;
+      continue;
+    }
+    if (char === "(") {
+      depth++;
+      index++;
+      continue;
+    }
+    if (char === ")") {
+      const start = pendingSelects.get(depth);
+      if (start !== undefined) {
+        ranges.push({ start, end: index });
+        pendingSelects.delete(depth);
+      }
+      depth = Math.max(0, depth - 1);
+      index++;
+      continue;
+    }
+    if (char === ";") {
+      const start = pendingSelects.get(depth);
+      if (start !== undefined) {
+        ranges.push({ start, end: index });
+        pendingSelects.delete(depth);
+      }
+      index++;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(char)) {
+      const wordStart = index;
+      index++;
+      while (index < sql.length && /[A-Za-z0-9_$]/.test(sql[index])) index++;
+      const word = sql.slice(wordStart, index).toUpperCase();
+      const start = pendingSelects.get(depth);
+      if (word === "SELECT") {
+        if (start !== undefined) ranges.push({ start, end: wordStart });
+        pendingSelects.set(depth, index);
+      } else if (word === "FROM" || word === "UNION") {
+        if (start !== undefined) {
+          ranges.push({ start, end: wordStart });
+          pendingSelects.delete(depth);
+        }
+      }
+      continue;
+    }
+    index++;
+  }
+
+  for (const start of pendingSelects.values()) {
+    ranges.push({ start, end: sql.length });
+  }
+
+  const aliases = new Set<string>();
+  for (const { start, end } of ranges) {
+    for (const item of splitTopLevel(sql.slice(start, end), ",")) {
+      const alias = camelCaseAlias(item);
+      if (alias) aliases.add(alias);
+    }
+  }
+  return [...aliases];
+}
+
+export function restoreCamelCaseResultKeys(
+  sql: string,
+  result: unknown,
+): unknown {
+  if (!Array.isArray(result)) return result;
+  const aliases = camelCaseSelectAliases(sql);
+  if (!aliases.length) return result;
+
+  return result.map((row: unknown) => {
+    if (typeof row !== "object" || row === null || Array.isArray(row)) {
+      return row;
+    }
+    const restored: Record<string, unknown> = { ...row };
+    for (const alias of aliases) {
+      const lowered = alias.toLowerCase();
+      if (lowered !== alias && lowered in restored && !(alias in restored)) {
+        restored[alias] = restored[lowered];
+        delete restored[lowered];
+      }
+    }
+    return restored;
+  });
+}
+
 function rewriteCalls(
   sql: string,
   name: string,
@@ -144,6 +296,27 @@ function rewriteDateArithmetic(body: string, operation: "ADD" | "SUB"): string {
   const amount = parsed[1].trim().replace(/^['"]|['"]$/g, "");
   const unit = parsed[2].toLowerCase();
   return `(${value.trim()} ${operation === "ADD" ? "+" : "-"} INTERVAL '${amount} ${unit}${unit.endsWith("s") ? "" : "s"}')`;
+}
+
+function rewriteTimestampAdd(body: string): string {
+  const [unitPart, amount, value, ...rest] = splitTopLevel(body, ",");
+  const intervalByUnit: Record<string, string> = {
+    MICROSECOND: "1 microsecond",
+    SECOND: "1 second",
+    MINUTE: "1 minute",
+    HOUR: "1 hour",
+    DAY: "1 day",
+    WEEK: "1 week",
+    MONTH: "1 month",
+    QUARTER: "3 months",
+    YEAR: "1 year",
+  };
+  const interval = unitPart
+    ? intervalByUnit[unitPart.trim().toUpperCase()]
+    : undefined;
+  if (!interval || !amount?.trim() || !value?.trim() || rest.length)
+    return `TIMESTAMPADD(${body})`;
+  return `(${value.trim()} + (${amount.trim()} * INTERVAL '${interval}'))`;
 }
 
 function rewriteDuplicateKey(sql: string): string {
@@ -254,6 +427,7 @@ export function mysqlSqlToPostgres(sql: string, parameters: unknown[] = []) {
   translated = rewriteCalls(translated, "IF", rewriteIf);
   translated = rewriteCalls(translated, "DATE_SUB", (body) => rewriteDateArithmetic(body, "SUB"));
   translated = rewriteCalls(translated, "DATE_ADD", (body) => rewriteDateArithmetic(body, "ADD"));
+  translated = rewriteCalls(translated, "TIMESTAMPADD", rewriteTimestampAdd);
   translated = translated.replace(
     /\bINTERVAL\s+(\d+)\s+(HOUR|DAY|MONTH|MINUTE|SECOND)\b/gi,
     "INTERVAL '$1 $2s'",
@@ -284,7 +458,19 @@ PostgresQueryRunner.prototype.query = async function (
 ) {
   const sql = mysqlSqlToPostgres(query, parameters || []);
   const result = await originalQuery.call(this, sql.sql, sql.params, useStructuredResult);
-  if (useStructuredResult) return result;
+  if (useStructuredResult) {
+    if (
+      /^\s*SELECT\b/i.test(query) &&
+      result &&
+      typeof result === "object" &&
+      Array.isArray(result.records)
+    ) {
+      const records = restoreCamelCaseResultKeys(query, result.records);
+      result.records = records;
+      result.raw = records;
+    }
+    return result;
+  }
   if (/^\s*INSERT\b/i.test(sql.sql)) {
     const rows = Array.isArray(result) ? result : [];
     return {
@@ -297,5 +483,5 @@ PostgresQueryRunner.prototype.query = async function (
       affectedRows: Array.isArray(result) && Array.isArray(result[0]) ? result[1] : 0,
     };
   }
-  return result;
+  return restoreCamelCaseResultKeys(query, result);
 };

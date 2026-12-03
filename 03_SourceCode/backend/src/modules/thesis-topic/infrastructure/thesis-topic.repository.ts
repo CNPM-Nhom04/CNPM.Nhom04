@@ -143,12 +143,12 @@ export class MysqlTopicRepository extends TopicRepository {
   }
   async supervisors(q: TopicQuery, a: TopicActor) {
     const search = q.searchTerm || "",
-      unit = q.unitId || "",
+      unit = q.unitId || null,
       status = q.status || "ALL";
     const where =
       " WHERE " +
       UNIT_SCOPE +
-      " AND (?='' OR h.owning_unit_id=?) AND (?='ALL' OR h.status=?) AND (?='' OR LOCATE(?,h.full_name)>0 OR LOCATE(?,h.supervisor_code)>0)";
+      " AND (CAST(? AS BIGINT) IS NULL OR h.owning_unit_id=?) AND (?='ALL' OR h.status=?) AND (?='' OR LOCATE(?,h.full_name)>0 OR LOCATE(?,h.supervisor_code)>0)";
     const args = [a.id, unit, unit, status, status, search, search, search];
     const rows = await this.db.query(
       SUPERVISOR_SELECT + where + " ORDER BY h.full_name,h.id LIMIT ? OFFSET ?",

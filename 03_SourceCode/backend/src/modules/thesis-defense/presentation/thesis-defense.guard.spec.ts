@@ -22,7 +22,7 @@ describe("ThesisDefenseGuard", () => {
       {
         username: "student",
         account_status: "ACTIVE",
-        permissionCodes: "PROGRAM_READ_OWN",
+        permission_codes: "PROGRAM_READ_OWN",
       },
     ]);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
@@ -34,7 +34,7 @@ describe("ThesisDefenseGuard", () => {
       {
         username: "staff",
         account_status: "DISABLED",
-        permissionCodes: "DEFENSE_READ",
+        permission_codes: "DEFENSE_READ",
       },
     ]);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
@@ -46,7 +46,7 @@ describe("ThesisDefenseGuard", () => {
       {
         username: "approver",
         account_status: "ACTIVE",
-        permissionCodes: "DEFENSE_READ,DEFENSE_RESULT",
+        permission_codes: "DEFENSE_READ,DEFENSE_RESULT",
       },
     ]);
     await expect(guard.canActivate(context)).resolves.toBe(true);

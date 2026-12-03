@@ -21,9 +21,6 @@ export class GradeService {
   classes(q: GradeQuery, a: GradeActor) {
     return this.repository.classes(q, a);
   }
-  registrations(q: GradeQuery, a: GradeActor) {
-    return this.repository.registrations(q, a);
-  }
   detail(id: string, a: GradeActor) {
     this.id(id);
     return this.repository.detail(id, a);

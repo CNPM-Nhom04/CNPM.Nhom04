@@ -10,6 +10,7 @@ const routePermissions: Record<string, string> = {
   "/dashboard/admin/nganh-dao-tao": "MASTERDATA_MANAGE",
   "/dashboard/admin/cau-hinh": "SETTINGS_MANAGE",
   "/dashboard/admin/audit-log": "AUDIT_READ_ALL",
+  "/dashboard/admin/lich-su-nhap-excel": "SETTINGS_MANAGE",
   "/dashboard/bao-cao": "PROGRAM_READ",
   "/dashboard/danh-muc-hoc-phan": "CATALOG_READ",
   "/dashboard/chuong-trinh-dao-tao": "PROGRAM_READ",

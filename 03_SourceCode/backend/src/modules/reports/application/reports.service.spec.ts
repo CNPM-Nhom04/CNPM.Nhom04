@@ -22,6 +22,7 @@ describe("ReportsService", () => {
     tongHocVien: 45,
     tongHocPhan: 24,
     tyLeHoanThanh: 50,
+    hocKyHienHanh: "1 / 2026-2027",
   };
   let repository: jest.Mocked<ReportRepository>;
   let service: ReportsService;

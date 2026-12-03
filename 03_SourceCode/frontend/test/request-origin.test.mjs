@@ -34,6 +34,16 @@ test("accepts direct 127.0.0.1 with its own port when Next normalizes to localho
   assert(hasTrustedOrigin(request("http://127.0.0.1:43100"), {})));
 test("accepts exact same origin", () =>
   assert(hasTrustedOrigin(request("http://localhost:43100"), {})));
+test("fails closed in production when no trusted origins are configured", () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  try {
+    assert(!hasTrustedOrigin(request("http://localhost:43100"), {}));
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
+});
 test("requires explicit origin behind a proxy", () => {
   const r = request(
     "https://ctdt.example.edu",
@@ -42,6 +52,55 @@ test("requires explicit origin behind a proxy", () => {
   );
   assert(!hasTrustedOrigin(r, {}));
   assert(hasTrustedOrigin(r, { appOrigin: "https://ctdt.example.edu" }));
+});
+test("accepts the exact Codespaces forwarded origin from the environment", () => {
+  const previousAppOrigin = process.env.APP_ORIGIN;
+  const previousTrustedOrigins = process.env.TRUSTED_ORIGINS;
+  const codespacesOrigin =
+    "https://verbose-giggle-77p9vxw5j7wq245-3000.app.github.dev";
+  delete process.env.APP_ORIGIN;
+  process.env.TRUSTED_ORIGINS = codespacesOrigin;
+  try {
+    assert(
+      hasTrustedOrigin(
+        request(codespacesOrigin, "localhost:3000", "http://localhost:3000"),
+      ),
+    );
+    assert(
+      !hasTrustedOrigin(
+        request(
+          "https://evil.example",
+          "localhost:3000",
+          "http://localhost:3000",
+        ),
+      ),
+    );
+  } finally {
+    if (previousAppOrigin === undefined) delete process.env.APP_ORIGIN;
+    else process.env.APP_ORIGIN = previousAppOrigin;
+    if (previousTrustedOrigins === undefined)
+      delete process.env.TRUSTED_ORIGINS;
+    else process.env.TRUSTED_ORIGINS = previousTrustedOrigins;
+  }
+});
+test("accepts the explicitly configured localhost Codespaces origin only", () => {
+  const config = {
+    appOrigin: "https://verbose-giggle-77p9vxw5j7wq245-3000.app.github.dev",
+    trustedOrigins:
+      "https://verbose-giggle-77p9vxw5j7wq245-3000.app.github.dev,http://localhost:3000",
+  };
+  assert(
+    hasTrustedOrigin(
+      request("http://localhost:3000", "localhost:3000", "https://0.0.0.0:3000"),
+      config,
+    ),
+  );
+  assert(
+    !hasTrustedOrigin(
+      request("http://localhost:3001", "localhost:3000", "https://0.0.0.0:3000"),
+      config,
+    ),
+  );
 });
 test("configured origins exclude implicit internal and loopback origins", () => {
   const config = { appOrigin: "https://ctdt.example.edu" };

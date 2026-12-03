@@ -47,10 +47,10 @@ export class MysqlApprovalRepository extends ApprovalRepository {
   async list(query: ApprovalQuery, actorId: string) {
     return this.db.transaction("REPEATABLE READ", async (manager) => {
       const search = query.searchTerm || "",
-        version = query.versionId || "",
+        version = query.versionId || null,
         status = query.status || "PENDING",
         state = query.reviewState || "ALL";
-      const where = ` WHERE ${ACCESS} AND (?='' OR v.id=?) AND (?='' OR LOCATE(?,r.request_no)>0 OR LOCATE(?,p.program_code)>0 OR LOCATE(?,v.program_name_snapshot)>0 OR LOCATE(?,v.version_code)>0 OR LOCATE(?,requester.full_name)>0)`;
+      const where = ` WHERE ${ACCESS} AND (CAST(? AS BIGINT) IS NULL OR v.id=?) AND (?='' OR LOCATE(?,r.request_no)>0 OR LOCATE(?,p.program_code)>0 OR LOCATE(?,v.program_name_snapshot)>0 OR LOCATE(?,v.version_code)>0 OR LOCATE(?,requester.full_name)>0)`;
       const params = [
         actorId,
         version,

@@ -11,8 +11,8 @@ describe("Own curriculum authorization", () => {
   const active = {
     account_status: "ACTIVE",
     deleted_at: null,
-    isStudent: "1",
-    canRead: "1",
+    is_student: "1",
+    can_read: "1",
   };
   it("requires an authenticated subject", async () => {
     const db = { query: jest.fn() };
@@ -24,7 +24,7 @@ describe("Own curriculum authorization", () => {
     expect(db.query).not.toHaveBeenCalled();
   });
   it("requires STUDENT and PROGRAM_READ_OWN; no admin/global-scope bypass", async () => {
-    for (const patch of [{ isStudent: "0" }, { canRead: "0" }]) {
+    for (const patch of [{ is_student: "0" }, { can_read: "0" }]) {
       const db = {
         query: jest.fn().mockResolvedValue([{ ...active, ...patch }]),
       };

@@ -732,11 +732,11 @@ export class MysqlGradeRepository extends GradeRepository {
     const search = q.searchTerm || "",
       result = q.resultStatus || "ALL",
       state = q.state || "ALL",
-      offering = q.offeringId || "";
+      offering = q.offeringId || null;
     const where =
       " WHERE " +
       SCOPE +
-      " AND (?='ALL' OR r.result_status=?) AND (?='ALL' OR COALESCE(d.state,'LEGACY')=?) AND (?='' OR r.course_offering_id=?) AND (?='' OR LOCATE(?,s.student_code)>0 OR LOCATE(?,s.full_name)>0 OR LOCATE(?,c.course_code)>0 OR LOCATE(?,v.course_name)>0 OR LOCATE(?,co.class_code)>0)";
+      " AND (?='ALL' OR r.result_status=?) AND (?='ALL' OR COALESCE(d.state,'LEGACY')=?) AND (CAST(? AS BIGINT) IS NULL OR r.course_offering_id=?) AND (?='' OR LOCATE(?,s.student_code)>0 OR LOCATE(?,s.full_name)>0 OR LOCATE(?,c.course_code)>0 OR LOCATE(?,v.course_name)>0 OR LOCATE(?,co.class_code)>0)";
     const args = [
       a.id,
       a.id,
@@ -783,37 +783,6 @@ export class MysqlGradeRepository extends GradeRepository {
     );
     const [count] = await this.db.query(
       "SELECT COUNT(*) total" + CLASS_BASE + where,
-      args,
-    );
-    return paged(data, Number(count.total), q);
-  }
-  async registrations(q: GradeQuery, a: GradeActor) {
-    const search = q.searchTerm || "",
-      offering = q.offeringId || "";
-    const where =
-      " WHERE " +
-      SCOPE +
-      ` AND cr.status='REGISTERED' AND co.status IN ('OPEN','CLOSED','CONFIRMED','COMPLETED')
-   AND NOT EXISTS(SELECT 1 FROM student_course_results r WHERE r.student_id=s.id AND r.course_offering_id=co.id)
-   AND (?='' OR co.id=?) AND (?='' OR LOCATE(?,s.student_code)>0 OR LOCATE(?,s.full_name)>0 OR LOCATE(?,co.class_code)>0)`;
-    const args = [
-      a.id,
-      a.id,
-      offering,
-      offering,
-      search,
-      search,
-      search,
-      search,
-    ];
-    const data = await this.db.query(
-      REG_SELECT +
-        where +
-        " ORDER BY co.class_code,s.student_code LIMIT ? OFFSET ?",
-      [...args, q.limit, (q.page - 1) * q.limit],
-    );
-    const [count] = await this.db.query(
-      "SELECT COUNT(*) total" + REG_BASE + where,
       args,
     );
     return paged(data, Number(count.total), q);
@@ -1269,7 +1238,7 @@ export class MysqlGradeRepository extends GradeRepository {
           "Bảng điểm có thành phần phải điều chỉnh theo quy tắc đã lưu.",
         );
       await m.query(
-        "UPDATE student_course_results SET grade=?,result_status=?,passed_at=IF(? IS NULL,NULL,DATE_SUB(CAST(? AS DATETIME),INTERVAL 7 HOUR)),recorded_by=?,revision=revision+1 WHERE id=?",
+        "UPDATE student_course_results SET grade=?,result_status=?,passed_at=IF(CAST(? AS DATETIME) IS NULL,NULL,DATE_SUB(CAST(? AS DATETIME),INTERVAL 7 HOUR)),recorded_by=?,revision=revision+1 WHERE id=?",
         [
           b.grade?.trim() || null,
           b.resultStatus,

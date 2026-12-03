@@ -78,7 +78,7 @@ export default function NguoiDungPage() {
     confirmPassword: "",
     scopeMode: "UNIT",
     trangThai: true,
-    vaiTro: "GIANG_VIEN" as NguoiDungItem["vaiTro"],
+    vaiTro: "GIANG_VIEN" as NonNullable<NguoiDungItem["vaiTro"]> | "",
   });
 
   const getRoleBadge = (role: NguoiDungItem["vaiTro"]) => {
@@ -107,9 +107,17 @@ export default function NguoiDungPage() {
             Giảng viên
           </span>
         );
+      case "HOC_VIEN":
+        return (
+          <span className="text-xs font-semibold text-slate-600">
+            Học viên
+          </span>
+        );
       default:
         return (
-          <span className="text-xs font-semibold text-slate-600">Học viên</span>
+          <span className="text-xs font-semibold text-slate-500">
+            Chưa gán vai trò
+          </span>
         );
     }
   };
@@ -166,7 +174,7 @@ export default function NguoiDungPage() {
       hoTen: user.hoTen,
       email: user.email,
       donViId: user.donViId,
-      vaiTro: user.vaiTro,
+      vaiTro: user.vaiTro ?? "",
       username: user.username,
       password: "",
       confirmPassword: "",
@@ -184,6 +192,7 @@ export default function NguoiDungPage() {
     setMessage("");
     const { username, password, confirmPassword, ...profile } = formData;
     try {
+      if (!profile.vaiTro) throw new Error("Chọn vai trò cho tài khoản.");
       if (!editingItem && password !== confirmPassword)
         throw new Error("Xác nhận mật khẩu không khớp.");
       await adminRequest(
@@ -224,7 +233,7 @@ export default function NguoiDungPage() {
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-4">
       <AdminFeedback
         error={list.error || (!isModalOpen ? mutationError : null)}
         message={message}
@@ -282,7 +291,7 @@ export default function NguoiDungPage() {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm table-fixed">
+          <table className="w-full min-w-[1100px] text-left border-collapse text-sm table-auto">
             <thead>
               <tr className="bg-slate-50/90 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
                 <th className="w-72 px-5 py-3.5">Họ Và Tên / Email</th>
@@ -302,14 +311,15 @@ export default function NguoiDungPage() {
                     className="hover:bg-slate-50/80 transition-colors"
                   >
                     <td className="px-5 py-4">
-                      <div className="font-bold text-slate-900 truncate">
+                      <div className="font-bold text-slate-900 whitespace-normal break-words">
                         {user.hoTen}
                       </div>
-                      <div className="text-xs text-slate-400 font-medium flex items-center gap-1 mt-0.5 truncate">
-                        <Mail className="h-3 w-3" /> {user.email}
+                      <div className="text-xs text-slate-400 font-medium flex items-start gap-1 mt-0.5">
+                        <Mail className="h-3 w-3 shrink-0 mt-0.5" />
+                        <span className="break-all">{user.email}</span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-700 text-xs font-medium truncate">
+                    <td className="px-5 py-4 text-slate-700 text-xs font-medium whitespace-normal break-words">
                       {user.donVi}
                     </td>
                     <td className="px-5 py-4 text-center">
@@ -592,11 +602,15 @@ export default function NguoiDungPage() {
               onChange={(e) =>
                 setFormData({
                   ...formData,
-                  vaiTro: e.target.value as NguoiDungItem["vaiTro"],
+                  vaiTro:
+                    e.target.value as NonNullable<NguoiDungItem["vaiTro"]> | "",
                 })
               }
               className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-700"
             >
+              <option value="" disabled>
+                Chọn vai trò
+              </option>
               <option value="QUAN_TRI">Quản trị viên</option>
               <option value="CAN_BO_DAO_TAO">Cán bộ Đào tạo</option>
               <option value="HOI_DONG">Hội đồng Khoa học</option>

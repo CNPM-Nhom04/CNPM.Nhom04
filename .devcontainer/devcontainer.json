@@ -14,6 +14,9 @@
     },
     "DATABASE_SSL_CA": {
       "description": "Optional Supabase database root CA certificate in PEM format for full TLS certificate verification."
+    },
+    "TRUSTED_ORIGINS": {
+      "description": "Optional comma-separated exact browser origins trusted by the frontend. Codespaces derives the port 3000 origin automatically when this is not set. No wildcards."
     }
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",

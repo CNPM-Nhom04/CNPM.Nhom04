@@ -365,7 +365,7 @@ export default function BaoVeLuanVanPage() {
   ];
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-4">
       <Feedback error={error} message={message} retry={refresh} />
       <div className="bg-white px-6 py-5 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

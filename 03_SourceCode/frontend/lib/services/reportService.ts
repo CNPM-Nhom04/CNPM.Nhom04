@@ -17,6 +17,7 @@ export interface ReportSummary {
   tongHocVien: number;
   tongHocPhan: number;
   tyLeHoanThanh: number;
+  hocKyHienHanh: string | null;
 }
 export interface ReportResult {
   data: BaoCaoItem[];

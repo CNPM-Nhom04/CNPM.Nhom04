@@ -106,7 +106,7 @@ export default function CauHinhPage() {
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-4">
       <AdminFeedback
         error={error}
         message={message}
@@ -264,6 +264,10 @@ export default function CauHinhPage() {
             </div>
           </fieldset>
         </ExcelOnlyForm>
+      )}
+      {!loading && !error && (
+        <section className="space-y-5">
+        </section>
       )}
     </div>
   );
