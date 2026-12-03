@@ -16,15 +16,15 @@ export class PasswordResetToken {
   @Column({ name: "token_hash", type: "varchar", length: 255, unique: true })
   tokenHash: string;
 
-  @Column({ name: "expires_at", type: "datetime", precision: 6 })
+  @Column({ name: "expires_at", type: "timestamp", precision: 6 })
   expiresAt: Date;
 
-  @Column({ name: "used_at", type: "datetime", precision: 6, nullable: true })
+  @Column({ name: "used_at", type: "timestamp", precision: 6, nullable: true })
   usedAt: Date | null;
 
   @Column({ name: "requested_ip", type: "varchar", length: 45, nullable: true })
   requestedIp: string | null;
 
-  @CreateDateColumn({ name: "created_at", type: "datetime", precision: 6 })
+  @CreateDateColumn({ name: "created_at", type: "timestamp", precision: 6 })
   createdAt: Date;
 }

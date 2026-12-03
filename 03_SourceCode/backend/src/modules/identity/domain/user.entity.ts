@@ -56,7 +56,7 @@ export class User {
 
   @Column({
     name: "locked_until",
-    type: "datetime",
+    type: "timestamp",
     precision: 6,
     nullable: true,
   })
@@ -64,7 +64,7 @@ export class User {
 
   @Column({
     name: "last_login_at",
-    type: "datetime",
+    type: "timestamp",
     precision: 6,
     nullable: true,
   })
@@ -75,21 +75,21 @@ export class User {
 
   @Column({
     name: "password_changed_at",
-    type: "datetime",
+    type: "timestamp",
     precision: 6,
     nullable: true,
   })
   passwordChangedAt: Date;
 
-  @CreateDateColumn({ name: "created_at", type: "datetime", precision: 6 })
+  @CreateDateColumn({ name: "created_at", type: "timestamp", precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: "updated_at", type: "datetime", precision: 6 })
+  @UpdateDateColumn({ name: "updated_at", type: "timestamp", precision: 6 })
   updatedAt: Date;
 
   @DeleteDateColumn({
     name: "deleted_at",
-    type: "datetime",
+    type: "timestamp",
     precision: 6,
     nullable: true,
   })
