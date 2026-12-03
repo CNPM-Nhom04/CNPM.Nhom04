@@ -15,7 +15,6 @@ services:
       SOURCE_DB_PASSWORD: codespaces_dev_only
       SOURCE_DB_DATABASE: ctdt_management
       JWT_SECRET: codespaces_local_only_replace_for_deployment
-      PORT: "3002"
       FRONTEND_URL: http://localhost:3000
       BACKEND_API_URL: http://127.0.0.1:3002
       NEXT_TELEMETRY_DISABLED: "1"
